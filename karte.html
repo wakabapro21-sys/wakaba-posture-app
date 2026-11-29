@@ -79,7 +79,7 @@
 </head>
 <body>
 <header>
-  <h1>わかば電子カルテ</h1><span class="ver">V6</span>
+  <h1>わかば電子カルテ</h1><span class="ver">V7</span>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
   <button class="btn sub hidden" id="btn-home">患者一覧</button>
@@ -131,8 +131,7 @@
       <div class="card">
         <h2 id="d-title">施術録</h2>
         <div class="grid">
-          <div class="field"><label>氏名（漢字）</label><input id="f-kanji"></div>
-          <div class="field"><label>フリガナ（姿勢分析と共通）</label><input id="f-name"></div>
+          <div class="field"><label>フリガナ（姿勢分析と共通・カタカナのみ）</label><input id="f-name"></div>
           <div class="field"><label>生年月日（姿勢分析と共通）</label><input id="f-dob" type="date"></div>
           <div class="field"><label>性別（姿勢分析と共通）</label><select id="f-gender"><option value="">未選択</option><option value="女性">女性</option><option value="男性">男性</option><option value="その他">その他</option></select></div>
           <div class="field"><label>電話番号</label><input id="f-tel" inputmode="tel"></div>
@@ -217,7 +216,7 @@ let currentId = null;
 const patientsCol = () => collection(db, 'clinics', uid, 'patients');
 const patientRef = id => doc(db, 'clinics', uid, 'patients', String(id));
 function cur(){ return patients.find(x=>x.id===currentId); }
-function blankChart(){ return { kanji:"", tel:"", addr:"", note:"", cause:"", injuries:[], marks:[], visits:[] }; }
+function blankChart(){ return { tel:"", addr:"", note:"", cause:"", injuries:[], marks:[], visits:[] }; }
 
 /* ---------- 認証 ---------- */
 $("btn-login").addEventListener("click", async ()=>{
@@ -268,11 +267,11 @@ async function saveBasic(){
   $("f-name").value = kana;
   p.name = kana; p.birth = $("f-dob").value; p.sex = $("f-gender").value;
   const c = p.chart;
-  c.kanji=$("f-kanji").value.trim(); c.tel=$("f-tel").value.trim(); c.addr=$("f-addr").value.trim();
+  c.tel=$("f-tel").value.trim(); c.addr=$("f-addr").value.trim();
   c.note=$("f-note").value.trim();
-  delete c.type; delete c.ratio; delete c.sym; delete c.num; delete c.insurer; delete c.insnum;
+  delete c.kanji; delete c.type; delete c.ratio; delete c.sym; delete c.num; delete c.insurer; delete c.insnum;
   await setDoc(patientRef(p.id), { name:p.name, birth:p.birth, sex:p.sex, chart:c, updatedAt:serverTimestamp() }, { merge:true });
-  $("d-title").textContent = "施術録：" + (c.kanji||p.name) + " さん";
+  $("d-title").textContent = "施術録：" + p.name + " さん";
   toast("保存しました");
 }
 async function saveChart(){
@@ -309,9 +308,9 @@ function renderKanaRow(){
 }
 function renderList(){
   const q = $("q").value.trim();
-  const rows = patients.filter(p=> (!q || (p.name||"").includes(q) || (p.chart.kanji||"").includes(q) || (p.chart.tel||"").includes(q)) && (!kanaFilter || kanaRowOf(p.name)===kanaFilter));
+  const rows = patients.filter(p=> (!q || (p.name||"").includes(q) || (p.chart.tel||"").includes(q)) && (!kanaFilter || kanaRowOf(p.name)===kanaFilter));
   $("patient-rows").innerHTML = rows.map(p=>
-    `<tr class="row" data-id="${esc(p.id)}"><td>${esc(p.chart.kanji||p.name)}</td><td>${esc(p.birth)}</td><td>${esc(p.sex)}</td><td data-score="${esc(p.id)}">…</td></tr>`).join("");
+    `<tr class="row" data-id="${esc(p.id)}"><td>${esc(p.name)}</td><td>${esc(p.birth)}</td><td>${esc(p.sex)}</td><td data-score="${esc(p.id)}">…</td></tr>`).join("");
   $("list-empty").textContent = rows.length? "" : "患者が登録されていません。";
   document.querySelectorAll("tr.row").forEach(tr=> tr.addEventListener("click", ()=> openPatient(tr.dataset.id)));
   rows.forEach(async p=>{
@@ -328,15 +327,15 @@ $("btn-new").addEventListener("click", async ()=>{
   await setDoc(patientRef(id), { name:"", birth:"", sex:"", localId:id, chart:p.chart, createdAt:serverTimestamp(), updatedAt:serverTimestamp() }, { merge:true });
   patients.push(p);
   openPatient(id);
-  $("f-kanji").focus();
+  $("f-name").focus();
 });
 
 function openPatient(id){
   currentId = String(id);
   const p = cur(); if(!p) return;
   const c = p.chart;
-  $("d-title").textContent = "施術録：" + (c.kanji||p.name||"新規患者") + " さん";
-  $("f-kanji").value=c.kanji||""; $("f-name").value=p.name||""; $("f-dob").value=p.birth||""; $("f-gender").value=p.sex||"";
+  $("d-title").textContent = "施術録：" + (p.name||"新規患者") + " さん";
+  $("f-name").value=p.name||""; $("f-dob").value=p.birth||""; $("f-gender").value=p.sex||"";
   $("f-tel").value=c.tel||""; $("f-addr").value=c.addr||"";
   $("f-note").value=c.note||""; $("f-cause").value=c.cause||"";
   renderInjuries(); renderMarks(); renderVisits(); renderScores();
