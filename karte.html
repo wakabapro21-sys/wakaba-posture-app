@@ -79,7 +79,7 @@
 </head>
 <body>
 <header>
-  <h1>わかば電子カルテ</h1><span class="ver">V4</span>
+  <h1>わかば電子カルテ</h1><span class="ver">V5</span>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
   <button class="btn sub hidden" id="btn-home">患者一覧</button>
@@ -268,7 +268,11 @@ async function loadPatients(){
 }
 async function saveBasic(){
   const p = cur(); if(!p) return;
-  p.name = $("f-name").value.trim(); p.birth = $("f-dob").value; p.sex = $("f-gender").value;
+  const kana = $("f-name").value.trim().normalize("NFKC").replace(/[ぁ-ゖ]/g, s=>String.fromCharCode(s.charCodeAt(0)+0x60));
+  if(!kana){ toast("フリガナ（カタカナ）を入力してください"); return; }
+  if(!/^[ァ-ヶー・･\s]+$/.test(kana)){ toast("フリガナはカタカナで入力してください"); return; }
+  $("f-name").value = kana;
+  p.name = kana; p.birth = $("f-dob").value; p.sex = $("f-gender").value;
   const c = p.chart;
   c.kanji=$("f-kanji").value.trim(); c.tel=$("f-tel").value.trim(); c.addr=$("f-addr").value.trim();
   c.type=$("f-type").value; c.ratio=$("f-ratio").value; c.sym=$("f-sym").value.trim(); c.num=$("f-num").value.trim();
