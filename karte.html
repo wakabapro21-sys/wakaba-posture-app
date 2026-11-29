@@ -8,8 +8,12 @@
   :root{ --teal:#0F766E; --teal-dark:#0B5A54; --bg:#F4F7F6; --card:#fff; --line:#D8E2DF; --text:#21332F; --muted:#6B7B76; --warn:#B45309; --red:#DC2626; }
   *{ box-sizing:border-box; margin:0; padding:0; }
   body{ font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; background:var(--bg); color:var(--text); }
-  header{ background:var(--teal); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:10; }
-  header h1{ font-size:19px; letter-spacing:.05em; }
+  header{ background:var(--teal); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:10; flex-wrap:wrap; }
+  header h1{ font-size:19px; letter-spacing:.05em; white-space:nowrap; }
+  header .btn{ white-space:nowrap; }
+  @media (max-width:640px){ header h1{ font-size:16px; } header .who{ display:none; } header{ gap:8px; padding:10px 12px; } }
+  .tscroll{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .tscroll table{ min-width:660px; }
   header .ver{ background:#fff; color:var(--teal-dark); font-size:11px; font-weight:700; border-radius:20px; padding:2px 10px; }
   header .spacer{ flex:1; }
   header .who{ font-size:12px; opacity:.9; }
@@ -75,7 +79,7 @@
 </head>
 <body>
 <header>
-  <h1>わかば電子カルテ</h1><span class="ver">V3</span>
+  <h1>わかば電子カルテ</h1><span class="ver">V4</span>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
   <button class="btn sub hidden" id="btn-home">患者一覧</button>
@@ -105,10 +109,12 @@
       <div class="kana-row" id="kana-row"></div>
     </div>
     <div class="card">
+      <div class="tscroll">
       <table>
         <thead><tr><th>名前</th><th>生年月日</th><th>性別</th><th>区分</th><th>最新スコア</th></tr></thead>
         <tbody id="patient-rows"></tbody>
       </table>
+      </div>
       <p class="muted" id="list-empty" style="margin-top:10px;">読み込み中…</p>
     </div>
   </section>
@@ -168,10 +174,12 @@
     <div id="page2" class="hidden">
       <div class="card">
         <h2>施術明細</h2>
+        <div class="tscroll">
         <table class="visit-table">
           <thead><tr><th style="width:130px;">来院日</th><th>やったこと（施術内容）</th><th style="width:110px;">経過</th><th>経過所見</th><th style="width:100px;">金額（円）</th><th style="width:44px;"></th></tr></thead>
           <tbody id="visit-rows"></tbody>
         </table>
+        </div>
         <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn" id="btn-add-visit">＋ 来院を追加</button>
           <button class="btn sub" id="btn-save-visits">明細を保存</button>
