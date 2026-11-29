@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>わかば電子カルテ</title>
+<style>
+  :root{ --teal:#0F766E; --teal-dark:#0B5A54; --bg:#F4F7F6; --card:#fff; --line:#D8E2DF; --text:#21332F; --muted:#6B7B76; --warn:#B45309; --red:#DC2626; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; background:var(--bg); color:var(--text); }
+  header{ background:var(--teal); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:10; }
+  header h1{ font-size:19px; letter-spacing:.05em; }
+  header .ver{ background:#fff; color:var(--teal-dark); font-size:11px; font-weight:700; border-radius:20px; padding:2px 10px; }
+  header .spacer{ flex:1; }
+  header .who{ font-size:12px; opacity:.9; }
+  button{ font-family:inherit; cursor:pointer; border:none; border-radius:8px; }
+  .btn{ background:var(--teal); color:#fff; padding:9px 16px; font-size:14px; font-weight:700; }
+  .btn.sub{ background:#E3EDEA; color:var(--teal-dark); }
+  .btn.danger{ background:#FDECEC; color:#B3261E; }
+  main{ max-width:980px; margin:0 auto; padding:16px; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .search-row{ display:flex; gap:8px; flex-wrap:wrap; }
+  input, select, textarea{ font-family:inherit; font-size:15px; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--text); }
+  input:focus, select:focus, textarea:focus{ outline:2px solid var(--teal); }
+  .search-row input[type=search]{ flex:1; min-width:200px; }
+  table{ width:100%; border-collapse:collapse; }
+  th, td{ text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); font-size:14px; }
+  th{ color:var(--muted); font-size:12px; }
+  tr.row{ cursor:pointer; }
+  tr.row:hover{ background:#EFF6F4; }
+  .pill{ display:inline-block; font-size:11px; font-weight:700; border-radius:12px; padding:1px 8px; }
+  .pill.ins{ background:#E0F2F1; color:var(--teal-dark); }
+  .pill.jihi{ background:#FEF3C7; color:var(--warn); }
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; }
+  @media (max-width:640px){ .grid{ grid-template-columns:1fr; } }
+  .field label{ display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .field input, .field select, .field textarea{ width:100%; }
+  h2{ font-size:17px; margin-bottom:10px; color:var(--teal-dark); }
+  h3{ font-size:15px; margin:14px 0 8px; color:var(--teal-dark); }
+  .muted{ color:var(--muted); font-size:13px; }
+  .hidden{ display:none !important; }
+  .toast{ position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#21332F; color:#fff; padding:10px 18px; border-radius:24px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .25s; z-index:50; }
+  .toast.show{ opacity:1; }
+  .tabs{ display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; }
+  .tab{ background:#E3EDEA; color:var(--teal-dark); padding:10px 18px; font-size:15px; font-weight:700; border-radius:10px; }
+  .tab.active{ background:var(--teal); color:#fff; }
+  .injury{ border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .injury .grid{ grid-template-columns:2fr 1fr 1fr 1fr; }
+  @media (max-width:640px){ .injury .grid{ grid-template-columns:1fr 1fr; } }
+  .body-wrap{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .body-box{ text-align:center; }
+  .body-box .cap{ font-size:13px; color:var(--muted); margin-top:2px; }
+  .pt{ cursor:pointer; }
+  .pt circle{ fill:#fff; stroke:#9DB8B2; stroke-width:1.5; }
+  .pt text{ font-size:13px; fill:transparent; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
+  .pt.on circle{ fill:#FDECEC; stroke:var(--red); stroke-width:2; }
+  .pt.on text{ fill:var(--red); font-weight:900; }
+  .mark-list{ font-size:14px; margin-top:8px; text-align:center; }
+  .mark-list b{ color:var(--red); }
+  .visit-table input, .visit-table select{ width:100%; padding:6px 7px; font-size:13px; }
+  .visit-table td{ padding:5px 4px; }
+  .score-now{ display:flex; gap:10px; flex-wrap:wrap; margin:6px 0; }
+  .score-box{ background:#EFF6F4; border-radius:10px; padding:8px 14px; text-align:center; min-width:78px; }
+  .score-box .num{ font-size:22px; font-weight:800; color:var(--teal-dark); }
+  .score-box .lbl{ font-size:11px; color:var(--muted); }
+  .record{ border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:14px; }
+  .login-wrap{ max-width:420px; margin:40px auto; }
+  .login-wrap .field{ margin-bottom:12px; }
+  .err{ color:#B3261E; font-size:13px; margin-top:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>わかば電子カルテ</h1><span class="ver">V1</span>
+  <div class="spacer"></div>
+  <span class="who" id="who"></span>
+  <button class="btn sub hidden" id="btn-home">患者一覧</button>
+  <button class="btn sub hidden" id="btn-logout">ログアウト</button>
+</header>
+<main>
+  <!-- ログイン -->
+  <section id="view-login" class="login-wrap">
+    <div class="card">
+      <h2>ログイン</h2>
+      <p class="muted" style="margin-bottom:12px;">姿勢分析アプリと同じアカウントでログインしてください。</p>
+      <div class="field"><label>メールアドレス</label><input id="login-email" type="email" autocomplete="username"></div>
+      <div class="field"><label>パスワード</label><input id="login-pass" type="password" autocomplete="current-password"></div>
+      <button class="btn" id="btn-login" style="width:100%;">ログイン</button>
+      <p class="err" id="login-err"></p>
+    </div>
+  </section>
+
+  <!-- 患者一覧 -->
+  <section id="view-list" class="hidden">
+    <div class="card">
+      <div class="search-row">
+        <input id="q" type="search" placeholder="名前（カタカナ）で検索">
+        <button class="btn sub" id="btn-reload">再読み込み</button>
+        <button class="btn" id="btn-new">＋ 新規患者</button>
+      </div>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>名前</th><th>生年月日</th><th>性別</th><th>区分</th><th>最新スコア</th></tr></thead>
+        <tbody id="patient-rows"></tbody>
+      </table>
+      <p class="muted" id="list-empty" style="margin-top:10px;">読み込み中…</p>
+    </div>
+  </section>
+
+  <!-- 患者詳細 -->
+  <section id="view-detail" class="hidden">
+    <div class="tabs">
+      <button class="tab active" data-tab="page1">1ページ目：施術録</button>
+      <button class="tab" data-tab="page2">2ページ目：施術明細</button>
+      <button class="tab" data-tab="page3">姿勢分析</button>
+    </div>
+
+    <div id="page1">
+      <div class="card">
+        <h2 id="d-title">施術録</h2>
+        <div class="grid">
+          <div class="field"><label>氏名（漢字）</label><input id="f-kanji"></div>
+          <div class="field"><label>フリガナ（姿勢分析と共通）</label><input id="f-name"></div>
+          <div class="field"><label>生年月日（姿勢分析と共通）</label><input id="f-dob" type="date"></div>
+          <div class="field"><label>性別（姿勢分析と共通）</label><select id="f-gender"><option value="">未選択</option><option value="女性">女性</option><option value="男性">男性</option><option value="その他">その他</option></select></div>
+          <div class="field"><label>電話番号</label><input id="f-tel" inputmode="tel"></div>
+          <div class="field"><label>住所</label><input id="f-addr"></div>
+          <div class="field"><label>区分</label><select id="f-type"><option value="自費">自費</option><option value="保険">保険</option></select></div>
+          <div class="field"><label>一部負担金割合</label><select id="f-ratio"><option value="">-</option><option>0割</option><option>1割</option><option>2割</option><option>3割</option></select></div>
+          <div class="field"><label>被保険者証 記号</label><input id="f-sym"></div>
+          <div class="field"><label>被保険者証 番号</label><input id="f-num"></div>
+          <div class="field"><label>保険者名称</label><input id="f-insurer"></div>
+          <div class="field"><label>保険者番号</label><input id="f-insnum"></div>
+          <div class="field" style="grid-column:1/-1;"><label>注意メモ（アレルギー・既往・配慮事項など）</label><textarea id="f-note" rows="2"></textarea></div>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" id="btn-save-basic">保存</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>負傷（最大5つ）</h2>
+        <div id="injury-list"></div>
+        <button class="btn sub" id="btn-add-injury">＋ 負傷を追加</button>
+        <h3>負傷原因・症状等</h3>
+        <textarea id="f-cause" rows="4" style="width:100%;" placeholder="いつ・どこで・何を・どうして、どこを負傷したか。疼痛・腫脹・圧痛などの所見も"></textarea>
+        <div style="margin-top:8px;"><button class="btn" id="btn-save-cause">原因・症状を保存</button></div>
+      </div>
+
+      <div class="card">
+        <h2>痛いところ（人体図）</h2>
+        <p class="muted">丸をタップすると ✅ が付きます。もう一度タップで外れます。</p>
+        <div class="body-wrap">
+          <div class="body-box"><svg id="body-front" width="200" height="380" viewBox="0 0 200 380"></svg><div class="cap">前面</div></div>
+          <div class="body-box"><svg id="body-back" width="200" height="380" viewBox="0 0 200 380"></svg><div class="cap">背面</div></div>
+        </div>
+        <p class="mark-list" id="mark-list"></p>
+        <div style="text-align:center;"><button class="btn" id="btn-save-marks">痛いところを保存</button></div>
+      </div>
+    </div>
+
+    <div id="page2" class="hidden">
+      <div class="card">
+        <h2>施術明細</h2>
+        <table class="visit-table">
+          <thead><tr><th style="width:130px;">来院日</th><th>やったこと（施術内容）</th><th style="width:110px;">経過</th><th>経過所見</th><th style="width:100px;">金額（円）</th><th style="width:44px;"></th></tr></thead>
+          <tbody id="visit-rows"></tbody>
+        </table>
+        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" id="btn-add-visit">＋ 来院を追加</button>
+          <button class="btn sub" id="btn-save-visits">明細を保存</button>
+        </div>
+        <p class="muted" style="margin-top:8px;" id="visit-total"></p>
+      </div>
+    </div>
+
+    <div id="page3" class="hidden">
+      <div class="card">
+        <h2>姿勢分析の履歴</h2>
+        <div class="score-now" id="score-now"></div>
+        <svg id="chart" width="100%" height="150" viewBox="0 0 600 150" preserveAspectRatio="none" style="background:#FBFDFC; border:1px solid var(--line); border-radius:8px;"></svg>
+        <p class="muted">姿勢分析アプリで記録した履歴がそのまま表示されます（読み取り専用）。</p>
+        <div id="score-list" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
+import { getFirestore, doc, setDoc, getDocs, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
+
+const firebaseConfig = {apiKey:'AIzaSyCC4vKry9DQnQxwPWOMEy-xbiAzFJ3n6ic',authDomain:'wakaba-posture.firebaseapp.com',projectId:'wakaba-posture',storageBucket:'wakaba-posture.firebasestorage.app',messagingSenderId:'992802796991',appId:'1:992802796991:web:461ab115f39be2795b5d0a',measurementId:'G-1C96FJQPF6'};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+const today = () => new Date().toISOString().slice(0,10);
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1900); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+let uid = null;
+let patients = [];   // {id, name, birth, sex, chart:{...}}
+let currentId = null;
+
+const patientsCol = () => collection(db, 'clinics', uid, 'patients');
+const patientRef = id => doc(db, 'clinics', uid, 'patients', String(id));
+function cur(){ return patients.find(x=>x.id===currentId); }
+function blankChart(){ return { kanji:"", tel:"", addr:"", type:"自費", ratio:"", sym:"", num:"", insurer:"", insnum:"", note:"", cause:"", injuries:[], marks:[], visits:[] }; }
+
+/* ---------- 認証 ---------- */
+$("btn-login").addEventListener("click", async ()=>{
+  $("login-err").textContent = "";
+  try{
+    await setPersistence(auth, browserLocalPersistence);
+    await signInWithEmailAndPassword(auth, $("login-email").value.trim(), $("login-pass").value);
+  }catch(e){ $("login-err").textContent = "ログインできませんでした。メールアドレスとパスワードを確認してください。"; }
+});
+$("login-pass").addEventListener("keydown", e=>{ if(e.key==="Enter") $("btn-login").click(); });
+$("btn-logout").addEventListener("click", ()=> signOut(auth));
+
+onAuthStateChanged(auth, async user=>{
+  if(user){
+    uid = user.uid;
+    $("who").textContent = user.email || "";
+    $("btn-logout").classList.remove("hidden");
+    $("view-login").classList.add("hidden");
+    await loadPatients();
+    show("list");
+  }else{
+    uid = null; patients = []; currentId = null;
+    $("who").textContent = "";
+    $("btn-logout").classList.add("hidden"); $("btn-home").classList.add("hidden");
+    $("view-list").classList.add("hidden"); $("view-detail").classList.add("hidden");
+    $("view-login").classList.remove("hidden");
+  }
+});
+
+/* ---------- データ読み書き ---------- */
+async function loadPatients(){
+  const snap = await getDocs(patientsCol());
+  patients = [];
+  snap.forEach(d=>{
+    const v = d.data();
+    if(v.deleted) return;
+    patients.push({ id:d.id, name:v.name||"", birth:v.birth||"", sex:v.sex||"", chart:Object.assign(blankChart(), v.chart||{}) });
+  });
+  patients.sort((a,b)=> (a.name||"").localeCompare(b.name||"", "ja"));
+  renderList();
+}
+async function saveBasic(){
+  const p = cur(); if(!p) return;
+  p.name = $("f-name").value.trim(); p.birth = $("f-dob").value; p.sex = $("f-gender").value;
+  const c = p.chart;
+  c.kanji=$("f-kanji").value.trim(); c.tel=$("f-tel").value.trim(); c.addr=$("f-addr").value.trim();
+  c.type=$("f-type").value; c.ratio=$("f-ratio").value; c.sym=$("f-sym").value.trim(); c.num=$("f-num").value.trim();
+  c.insurer=$("f-insurer").value.trim(); c.insnum=$("f-insnum").value.trim(); c.note=$("f-note").value.trim();
+  await setDoc(patientRef(p.id), { name:p.name, birth:p.birth, sex:p.sex, chart:c, updatedAt:serverTimestamp() }, { merge:true });
+  $("d-title").textContent = "施術録：" + (c.kanji||p.name) + " さん";
+  toast("保存しました");
+}
+async function saveChart(){
+  const p = cur(); if(!p) return;
+  await setDoc(patientRef(p.id), { chart:p.chart, updatedAt:serverTimestamp() }, { merge:true });
+  toast("保存しました");
+}
+
+/* ---------- 画面遷移 ---------- */
+function show(view){
+  $("view-list").classList.toggle("hidden", view!=="list");
+  $("view-detail").classList.toggle("hidden", view!=="detail");
+  $("btn-home").classList.toggle("hidden", view!=="detail");
+}
+function switchTab(tab){
+  document.querySelectorAll(".tab").forEach(t=> t.classList.toggle("active", t.dataset.tab===tab));
+  ["page1","page2","page3"].forEach(pg=> $(pg).classList.toggle("hidden", pg!==tab));
+}
+document.querySelectorAll(".tab").forEach(t=> t.addEventListener("click", ()=> switchTab(t.dataset.tab)));
+$("btn-home").addEventListener("click", ()=>{ renderList(); show("list"); });
+$("btn-reload").addEventListener("click", async ()=>{ await loadPatients(); toast("再読み込みしました"); });
+
+function renderList(){
+  const q = $("q").value.trim();
+  const rows = patients.filter(p=> !q || (p.name||"").includes(q) || (p.chart.kanji||"").includes(q) || (p.chart.tel||"").includes(q));
+  $("patient-rows").innerHTML = rows.map(p=>
+    `<tr class="row" data-id="${esc(p.id)}"><td>${esc(p.chart.kanji||p.name)}</td><td>${esc(p.birth)}</td><td>${esc(p.sex)}</td>`+
+    `<td><span class="pill ${p.chart.type==="保険"?"ins":"jihi"}">${esc(p.chart.type||"自費")}</span></td><td data-score="${esc(p.id)}">…</td></tr>`).join("");
+  $("list-empty").textContent = rows.length? "" : "患者が登録されていません。";
+  document.querySelectorAll("tr.row").forEach(tr=> tr.addEventListener("click", ()=> openPatient(tr.dataset.id)));
+  rows.forEach(async p=>{
+    const hs = await loadHistories(p.id);
+    const cell = document.querySelector(`[data-score="${CSS.escape(p.id)}"]`);
+    if(cell) cell.textContent = hs.length ? hs[0].total + "点（" + hs[0].date + "）" : "-";
+  });
+}
+$("q").addEventListener("input", renderList);
+
+$("btn-new").addEventListener("click", async ()=>{
+  const id = String(Date.now());
+  const p = { id, name:"", birth:"", sex:"", chart:blankChart() };
+  await setDoc(patientRef(id), { name:"", birth:"", sex:"", localId:id, chart:p.chart, createdAt:serverTimestamp(), updatedAt:serverTimestamp() }, { merge:true });
+  patients.push(p);
+  openPatient(id);
+  $("f-kanji").focus();
+});
+
+function openPatient(id){
+  currentId = String(id);
+  const p = cur(); if(!p) return;
+  const c = p.chart;
+  $("d-title").textContent = "施術録：" + (c.kanji||p.name||"新規患者") + " さん";
+  $("f-kanji").value=c.kanji||""; $("f-name").value=p.name||""; $("f-dob").value=p.birth||""; $("f-gender").value=p.sex||"";
+  $("f-type").value=c.type||"自費"; $("f-ratio").value=c.ratio||""; $("f-tel").value=c.tel||""; $("f-addr").value=c.addr||"";
+  $("f-sym").value=c.sym||""; $("f-num").value=c.num||""; $("f-insurer").value=c.insurer||""; $("f-insnum").value=c.insnum||"";
+  $("f-note").value=c.note||""; $("f-cause").value=c.cause||"";
+  renderInjuries(); renderMarks(); renderVisits(); renderScores();
+  switchTab("page1"); show("detail"); window.scrollTo(0,0);
+}
+
+/* ---------- 負傷 ---------- */
+function renderInjuries(){
+  const p = cur(); if(!p) return;
+  $("injury-list").innerHTML = p.chart.injuries.map((j,i)=>
+    `<div class="injury"><div class="grid">
+      <div class="field"><label>負傷名 ${i+1}</label><input data-inj="${i}" data-k="name" value="${esc(j.name)}"></div>
+      <div class="field"><label>負傷年月日</label><input type="date" data-inj="${i}" data-k="date" value="${esc(j.date)}"></div>
+      <div class="field"><label>初検年月日</label><input type="date" data-inj="${i}" data-k="first" value="${esc(j.first)}"></div>
+      <div class="field"><label>転帰</label><select data-inj="${i}" data-k="outcome"><option value="">-</option>${["治癒","中止","転医"].map(o=>`<option ${j.outcome===o?"selected":""}>${o}</option>`).join("")}</select></div>
+    </div><div style="text-align:right;"><button class="btn danger" data-del-inj="${i}" style="padding:4px 10px; font-size:12px;">この負傷を削除</button></div></div>`).join("")
+    || '<p class="muted">負傷はまだ登録されていません。</p>';
+  document.querySelectorAll("[data-inj]").forEach(el=> el.addEventListener("change", ()=>{
+    cur().chart.injuries[Number(el.dataset.inj)][el.dataset.k] = el.value;
+  }));
+  document.querySelectorAll("[data-del-inj]").forEach(b=> b.addEventListener("click", async ()=>{
+    cur().chart.injuries.splice(Number(b.dataset.delInj),1); await saveChart(); renderInjuries();
+  }));
+}
+$("btn-add-injury").addEventListener("click", async ()=>{
+  const p = cur(); if(!p) return;
+  if(p.chart.injuries.length>=5){ toast("負傷は最大5つまでです"); return; }
+  p.chart.injuries.push({name:"", date:"", first:today(), end:"", outcome:""});
+  await saveChart(); renderInjuries();
+});
+$("btn-save-basic").addEventListener("click", saveBasic);
+$("btn-save-cause").addEventListener("click", async ()=>{
+  const p = cur(); if(!p) return; p.chart.cause = $("f-cause").value; await saveChart();
+});
+
+/* ---------- 人体図 ---------- */
+const FRONT_POINTS = [
+  ["頭",100,26],["首",100,58],["左肩",66,78],["右肩",134,78],["胸",100,96],
+  ["左肘",50,128],["右肘",150,128],["左手首",42,168],["右手首",158,168],
+  ["左股関節",82,168],["右股関節",118,168],["左膝",80,238],["右膝",120,238],["左足首",78,318],["右足首",122,318]
+];
+const BACK_POINTS = [
+  ["頭",100,26],["首",100,58],["左肩",66,78],["右肩",134,78],["背中",100,100],["腰",100,140],
+  ["左肘",50,128],["右肘",150,128],["左手首",42,168],["右手首",158,168],
+  ["左股関節",82,168],["右股関節",118,168],["左膝",80,238],["右膝",120,238],["左足首",78,318],["右足首",122,318]
+];
+function figureSVG(points){
+  const body = `
+    <circle cx="100" cy="30" r="20" fill="#EFF4F2" stroke="#B9CFC9" stroke-width="1.5"/>
+    <path d="M78,58 L122,58 L128,150 L124,168 L116,168 L112,300 L110,344 L92,344 L90,300 L86,168 L76,168 L72,150 Z" fill="#EFF4F2" stroke="#B9CFC9" stroke-width="1.5"/>
+    <path d="M78,62 L52,110 L40,168 L56,172 L70,120 L76,96 Z" fill="#EFF4F2" stroke="#B9CFC9" stroke-width="1.5"/>
+    <path d="M122,62 L148,110 L160,168 L144,172 L130,120 L124,96 Z" fill="#EFF4F2" stroke="#B9CFC9" stroke-width="1.5"/>`;
+  const pts = points.map(([name,x,y])=>`<g class="pt" data-mark="${esc(name)}" transform="translate(${x},${y})"><circle r="12"></circle><text>✓</text></g>`).join("");
+  return body + pts;
+}
+function renderMarks(){
+  const p = cur(); if(!p) return;
+  $("body-front").innerHTML = figureSVG(FRONT_POINTS);
+  $("body-back").innerHTML = figureSVG(BACK_POINTS);
+  document.querySelectorAll(".pt").forEach(g=>{
+    if(p.chart.marks.includes(g.dataset.mark)) g.classList.add("on");
+    g.addEventListener("click", ()=>{
+      const m = g.dataset.mark; const c = cur().chart;
+      if(c.marks.includes(m)) c.marks = c.marks.filter(x=>x!==m); else c.marks.push(m);
+      document.querySelectorAll(`.pt[data-mark="${CSS.escape(m)}"]`).forEach(x=> x.classList.toggle("on", c.marks.includes(m)));
+      renderMarkList();
+    });
+  });
+  renderMarkList();
+}
+function renderMarkList(){
+  const p = cur(); if(!p) return;
+  $("mark-list").innerHTML = p.chart.marks.length ? "✅ が付いている部位：<b>" + p.chart.marks.map(esc).join("、") + "</b>" : "まだ ✅ は付いていません。";
+}
+$("btn-save-marks").addEventListener("click", saveChart);
+
+/* ---------- 施術明細 ---------- */
+function renderVisits(){
+  const p = cur(); if(!p) return;
+  const rows = p.chart.visits.map((v,i)=>({v,i})).sort((a,b)=> a.v.date<b.v.date?-1:1);
+  $("visit-rows").innerHTML = rows.map(({v,i})=>
+    `<tr>
+      <td><input type="date" data-vis="${i}" data-k="date" value="${esc(v.date)}"></td>
+      <td><input data-vis="${i}" data-k="did" value="${esc(v.did)}" placeholder="例：SOT、DRT、姿勢分析"></td>
+      <td><select data-vis="${i}" data-k="course">${["","良好","やや良好","緩慢"].map(o=>`<option ${v.course===o?"selected":""}>${o}</option>`).join("")}</select></td>
+      <td><input data-vis="${i}" data-k="memo" value="${esc(v.memo)}"></td>
+      <td><input type="number" data-vis="${i}" data-k="fee" value="${v.fee==null?"":v.fee}"></td>
+      <td><button class="btn danger" data-del-vis="${i}" style="padding:4px 8px; font-size:12px;">削除</button></td>
+    </tr>`).join("");
+  document.querySelectorAll("[data-vis]").forEach(el=> el.addEventListener("change", ()=>{
+    const k = el.dataset.k;
+    cur().chart.visits[Number(el.dataset.vis)][k] = k==="fee" ? (el.value===""?null:Number(el.value)) : el.value;
+    renderVisitTotal();
+  }));
+  document.querySelectorAll("[data-del-vis]").forEach(b=> b.addEventListener("click", async ()=>{
+    cur().chart.visits.splice(Number(b.dataset.delVis),1); await saveChart(); renderVisits();
+  }));
+  renderVisitTotal();
+}
+function renderVisitTotal(){
+  const p = cur(); if(!p) return;
+  const total = p.chart.visits.reduce((s,v)=> s + (Number(v.fee)||0), 0);
+  $("visit-total").textContent = "来院 " + p.chart.visits.length + " 回 ／ 金額合計 " + total.toLocaleString() + " 円（保存ボタンで確定します）";
+}
+$("btn-add-visit").addEventListener("click", ()=>{
+  const p = cur(); if(!p) return;
+  p.chart.visits.push({date:today(), did:"", course:"", memo:"", fee:null}); renderVisits();
+});
+$("btn-save-visits").addEventListener("click", saveChart);
+
+/* ---------- 姿勢分析の履歴 ---------- */
+function pickNum(obj, keys){ for(const k of keys){ const v = obj && obj[k]; if(typeof v==="number" && isFinite(v)) return Math.round(v); if(typeof v==="string" && v.trim()!=="" && !isNaN(Number(v))) return Math.round(Number(v)); } return null; }
+function normHistory(h){
+  const total = pickNum(h, ["total","totalScore","score","総合"]);
+  if(total==null) return null;
+  return {
+    date: String(h.date||h.day||"").replaceAll("/","-"),
+    total,
+    front: pickNum(h, ["front","frontScore","正面"]),
+    side: pickNum(h, ["side","sideScore","側面"]),
+    rot: pickNum(h, ["rot","twist","twistScore","rotation","回旋"])
+  };
+}
+async function loadHistories(pid){
+  try{
+    const snap = await getDocs(collection(db, 'clinics', uid, 'patients', String(pid), 'histories'));
+    const out = [];
+    snap.forEach(d=>{ const n = normHistory(d.data()); if(n && n.date) out.push(n); });
+    out.sort((a,b)=> a.date<b.date?1:-1);
+    return out;
+  }catch(e){ return []; }
+}
+async function renderScores(){
+  const p = cur(); if(!p) return;
+  const hs = await loadHistories(p.id);
+  const ls = hs[0];
+  $("score-now").innerHTML = ls ? [["総合",ls.total],["正面",ls.front],["側面",ls.side],["回旋",ls.rot]].map(([l,n])=>
+    `<div class="score-box"><div class="num">${n==null?"-":n}</div><div class="lbl">${l}（${ls.date}）</div></div>`).join("") : '<p class="muted">姿勢分析の履歴はまだありません。</p>';
+  const pts = [...hs].sort((a,b)=> a.date<b.date?-1:1);
+  const svg = $("chart");
+  if(pts.length===0){ svg.innerHTML=""; }
+  else{
+    const W=600,H=150,pad=18;
+    const xs = pts.map((_,i)=> pts.length===1? W/2 : pad + i*(W-2*pad)/(pts.length-1));
+    const ys = pts.map(s=> H-pad - (s.total/100)*(H-2*pad));
+    const line = pts.map((_,i)=> (i===0?"M":"L")+xs[i].toFixed(1)+","+ys[i].toFixed(1)).join(" ");
+    svg.innerHTML = `<path d="${line}" fill="none" stroke="#0F766E" stroke-width="2.5"/>` +
+      pts.map((s,i)=>`<circle cx="${xs[i]}" cy="${ys[i]}" r="4" fill="#0F766E"/><text x="${xs[i]}" y="${Math.max(12,ys[i]-9)}" font-size="12" text-anchor="middle" fill="#0B5A54" font-weight="700">${s.total}</text>`).join("");
+  }
+  $("score-list").innerHTML = hs.map(s=>
+    `<div class="record">${esc(s.date)}　総合 ${s.total}点 ／ 正面 ${s.front==null?"-":s.front} ／ 側面 ${s.side==null?"-":s.side} ／ 回旋 ${s.rot==null?"-":s.rot}</div>`).join("");
+}
+</script>
+</body>
+</html>
