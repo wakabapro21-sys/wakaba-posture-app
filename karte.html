@@ -64,6 +64,10 @@
   .score-box .num{ font-size:22px; font-weight:800; color:var(--teal-dark); }
   .score-box .lbl{ font-size:11px; color:var(--muted); }
   .record{ border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:14px; }
+  .kana-row{ display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .kana-row button{ background:#E3EDEA; color:var(--teal-dark); width:42px; height:42px; border-radius:50%; font-size:15px; font-weight:700; padding:0; }
+  .kana-row button.wide{ width:auto; border-radius:21px; padding:0 14px; }
+  .kana-row button.active{ background:var(--teal); color:#fff; }
   .login-wrap{ max-width:420px; margin:40px auto; }
   .login-wrap .field{ margin-bottom:12px; }
   .err{ color:#B3261E; font-size:13px; margin-top:8px; }
@@ -71,7 +75,7 @@
 </head>
 <body>
 <header>
-  <h1>わかば電子カルテ</h1><span class="ver">V1</span>
+  <h1>わかば電子カルテ</h1><span class="ver">V3</span>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
   <button class="btn sub hidden" id="btn-home">患者一覧</button>
@@ -98,6 +102,7 @@
         <button class="btn sub" id="btn-reload">再読み込み</button>
         <button class="btn" id="btn-new">＋ 新規患者</button>
       </div>
+      <div class="kana-row" id="kana-row"></div>
     </div>
     <div class="card">
       <table>
@@ -250,6 +255,7 @@ async function loadPatients(){
     patients.push({ id:d.id, name:v.name||"", birth:v.birth||"", sex:v.sex||"", chart:Object.assign(blankChart(), v.chart||{}) });
   });
   patients.sort((a,b)=> (a.name||"").localeCompare(b.name||"", "ja"));
+  renderKanaRow();
   renderList();
 }
 async function saveBasic(){
@@ -283,9 +289,21 @@ document.querySelectorAll(".tab").forEach(t=> t.addEventListener("click", ()=> s
 $("btn-home").addEventListener("click", ()=>{ renderList(); show("list"); });
 $("btn-reload").addEventListener("click", async ()=>{ await loadPatients(); toast("再読み込みしました"); });
 
+const KANA_ROWS = { "あ":"アイウエオ", "か":"カキクケコガギグゲゴ", "さ":"サシスセソザジズゼゾ", "た":"タチツテトダヂヅデド", "な":"ナニヌネノ", "は":"ハヒフヘホバビブベボパピプペポ", "ま":"マミムメモ", "や":"ヤユヨ", "ら":"ラリルレロ", "わ":"ワヲン" };
+let kanaFilter = "";
+function kanaRowOf(name){
+  const ch = (name||"").replace(/[\s　]/g,"").charAt(0);
+  for(const row in KANA_ROWS){ if(KANA_ROWS[row].includes(ch)) return row; }
+  return "";
+}
+function renderKanaRow(){
+  const rows = ["", "あ","か","さ","た","な","は","ま","や","ら","わ"];
+  $("kana-row").innerHTML = rows.map(r=>`<button data-kana="${r}" class="${r===""?"wide ":""}${kanaFilter===r?"active":""}">${r===""?"すべて":r}</button>`).join("");
+  document.querySelectorAll("[data-kana]").forEach(b=> b.addEventListener("click", ()=>{ kanaFilter = b.dataset.kana; renderKanaRow(); renderList(); }));
+}
 function renderList(){
   const q = $("q").value.trim();
-  const rows = patients.filter(p=> !q || (p.name||"").includes(q) || (p.chart.kanji||"").includes(q) || (p.chart.tel||"").includes(q));
+  const rows = patients.filter(p=> (!q || (p.name||"").includes(q) || (p.chart.kanji||"").includes(q) || (p.chart.tel||"").includes(q)) && (!kanaFilter || kanaRowOf(p.name)===kanaFilter));
   $("patient-rows").innerHTML = rows.map(p=>
     `<tr class="row" data-id="${esc(p.id)}"><td>${esc(p.chart.kanji||p.name)}</td><td>${esc(p.birth)}</td><td>${esc(p.sex)}</td>`+
     `<td><span class="pill ${p.chart.type==="保険"?"ins":"jihi"}">${esc(p.chart.type||"自費")}</span></td><td data-score="${esc(p.id)}">…</td></tr>`).join("");
@@ -350,36 +368,45 @@ $("btn-save-cause").addEventListener("click", async ()=>{
   const p = cur(); if(!p) return; p.chart.cause = $("f-cause").value; await saveChart();
 });
 
-/* ---------- 人体図 ---------- */
+/* ---------- 人体図（前面・背面は別々にチェック） ---------- */
 const FRONT_POINTS = [
-  ["頭",100,26],["首",100,58],["左肩",66,78],["右肩",134,78],["胸",100,96],
-  ["左肘",50,128],["右肘",150,128],["左手首",42,168],["右手首",158,168],
-  ["左股関節",82,168],["右股関節",118,168],["左膝",80,238],["右膝",120,238],["左足首",78,318],["右足首",122,318]
+  ["頭",100,30],["首",100,56],["左肩",72,70],["右肩",128,70],["胸",100,98],
+  ["左肘",50,138],["右肘",150,138],["左手首",44,196],["右手首",156,196],
+  ["左股関節",84,178],["右股関節",116,178],["左膝",84,268],["右膝",116,268],["左足首",83,352],["右足首",117,352]
 ];
 const BACK_POINTS = [
-  ["頭",100,26],["首",100,58],["左肩",66,78],["右肩",134,78],["背中",100,100],["腰",100,140],
-  ["左肘",50,128],["右肘",150,128],["左手首",42,168],["右手首",158,168],
-  ["左股関節",82,168],["右股関節",118,168],["左膝",80,238],["右膝",120,238],["左足首",78,318],["右足首",122,318]
+  ["頭",100,30],["首",100,56],["左肩",72,70],["右肩",128,70],["背中",100,104],["腰",100,150],
+  ["左肘",50,138],["右肘",150,138],["左手首",44,196],["右手首",156,196],
+  ["左股関節",84,178],["右股関節",116,178],["左膝",84,268],["右膝",116,268],["左足首",83,352],["右足首",117,352]
 ];
-function figureSVG(points){
+function figureSVG(points, side){
+  const fill = "#EDF3F1", stroke = "#A9C4BD";
   const body = `
-    <circle cx="100" cy="30" r="20" fill="#EFF4F2" stroke="#B9CFC9" stroke-width="1.5"/>
-    <path d="M78,58 L122,58 L128,150 L124,168 L116,168 L112,300 L110,344 L92,344 L90,300 L86,168 L76,168 L72,150 Z" fill="#EFF4F2" stroke="#B9CFC9" stroke-width="1.5"/>
-    <path d="M78,62 L52,110 L40,168 L56,172 L70,120 L76,96 Z" fill="#EFF4F2" stroke="#B9CFC9" stroke-width="1.5"/>
-    <path d="M122,62 L148,110 L160,168 L144,172 L130,120 L124,96 Z" fill="#EFF4F2" stroke="#B9CFC9" stroke-width="1.5"/>`;
-  const pts = points.map(([name,x,y])=>`<g class="pt" data-mark="${esc(name)}" transform="translate(${x},${y})"><circle r="12"></circle><text>✓</text></g>`).join("");
+    <ellipse cx="100" cy="30" rx="16" ry="19" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+    <path d="M92,46 L108,46 L110,60 L90,60 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+    <path d="M68,66 Q100,56 132,66 L128,150 Q126,172 118,178 L104,178 L102,196 L98,196 L96,178 L82,178 Q74,172 72,150 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+    <path d="M69,64 Q54,74 48,118 L40,188 Q39,200 47,201 Q55,202 56,190 L63,124 L74,92 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+    <path d="M131,64 Q146,74 152,118 L160,188 Q161,200 153,201 Q145,202 144,190 L137,124 L126,92 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+    <path d="M74,176 L97,176 L95,344 Q95,358 86,358 L84,358 Q75,358 75,346 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+    <path d="M103,176 L126,176 L125,346 Q125,358 116,358 L114,358 Q105,358 105,344 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+    <ellipse cx="84" cy="364" rx="11" ry="5" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+    <ellipse cx="116" cy="364" rx="11" ry="5" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+    ${side==="後" ? '<line x1="100" y1="62" x2="100" y2="172" stroke="#C4D8D2" stroke-width="2" stroke-dasharray="4 4"/>' : ''}`;
+  const pts = points.map(([name,x,y])=>`<g class="pt" data-mark="${esc(name+"（"+side+"）")}" transform="translate(${x},${y})"><circle r="12"></circle><text>✓</text></g>`).join("");
   return body + pts;
 }
 function renderMarks(){
   const p = cur(); if(!p) return;
-  $("body-front").innerHTML = figureSVG(FRONT_POINTS);
-  $("body-back").innerHTML = figureSVG(BACK_POINTS);
+  // 旧形式（前後区別なし）のチェックは背面として引き継ぐ
+  p.chart.marks = p.chart.marks.map(m=> m.includes("（") ? m : m + "（後）");
+  $("body-front").innerHTML = figureSVG(FRONT_POINTS, "前");
+  $("body-back").innerHTML = figureSVG(BACK_POINTS, "後");
   document.querySelectorAll(".pt").forEach(g=>{
     if(p.chart.marks.includes(g.dataset.mark)) g.classList.add("on");
     g.addEventListener("click", ()=>{
       const m = g.dataset.mark; const c = cur().chart;
       if(c.marks.includes(m)) c.marks = c.marks.filter(x=>x!==m); else c.marks.push(m);
-      document.querySelectorAll(`.pt[data-mark="${CSS.escape(m)}"]`).forEach(x=> x.classList.toggle("on", c.marks.includes(m)));
+      g.classList.toggle("on", c.marks.includes(m));
       renderMarkList();
     });
   });
@@ -430,8 +457,13 @@ function pickNum(obj, keys){ for(const k of keys){ const v = obj && obj[k]; if(t
 function normHistory(h){
   const total = pickNum(h, ["total","totalScore","score","総合"]);
   if(total==null) return null;
+  const raw = String(h.date||h.day||"");
+  let disp = raw.replaceAll("/","-").slice(0,10);
+  const d = new Date(raw);
+  if(!isNaN(d)) disp = d.toLocaleDateString("sv-SE", { timeZone:"Asia/Tokyo" });
   return {
-    date: String(h.date||h.day||"").replaceAll("/","-"),
+    date: disp,
+    ts: raw,
     total,
     front: pickNum(h, ["front","frontScore","正面"]),
     side: pickNum(h, ["side","sideScore","側面"]),
@@ -443,7 +475,7 @@ async function loadHistories(pid){
     const snap = await getDocs(collection(db, 'clinics', uid, 'patients', String(pid), 'histories'));
     const out = [];
     snap.forEach(d=>{ const n = normHistory(d.data()); if(n && n.date) out.push(n); });
-    out.sort((a,b)=> a.date<b.date?1:-1);
+    out.sort((a,b)=> a.ts<b.ts?1:-1);
     return out;
   }catch(e){ return []; }
 }
@@ -453,7 +485,7 @@ async function renderScores(){
   const ls = hs[0];
   $("score-now").innerHTML = ls ? [["総合",ls.total],["正面",ls.front],["側面",ls.side],["回旋",ls.rot]].map(([l,n])=>
     `<div class="score-box"><div class="num">${n==null?"-":n}</div><div class="lbl">${l}（${ls.date}）</div></div>`).join("") : '<p class="muted">姿勢分析の履歴はまだありません。</p>';
-  const pts = [...hs].sort((a,b)=> a.date<b.date?-1:1);
+  const pts = [...hs].sort((a,b)=> a.ts<b.ts?-1:1);
   const svg = $("chart");
   if(pts.length===0){ svg.innerHTML=""; }
   else{
