@@ -84,7 +84,7 @@
 </head>
 <body>
 <header>
-  <h1>わかば電子カルテ</h1><span class="ver">V8</span>
+  <h1>わかば電子カルテ</h1><span class="ver">V9</span>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
   <button class="btn sub hidden" id="btn-home">患者一覧</button>
@@ -142,6 +142,7 @@
           <div class="field"><label>電話番号</label><input id="f-tel" inputmode="tel"></div>
           <div class="field"><label>住所</label><input id="f-addr"></div>
           <div class="field" style="grid-column:1/-1;"><label>注意メモ（アレルギー・既往・配慮事項など）</label><textarea id="f-note" rows="2"></textarea></div>
+          <div class="field" style="grid-column:1/-1;"><label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:15px; color:var(--ink);"><input type="checkbox" id="f-review" style="width:20px; height:20px; accent-color:var(--teal);"> 口コミお願い済み ✅</label></div>
         </div>
         <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn" id="btn-save-basic">保存</button>
@@ -226,7 +227,7 @@ let currentId = null;
 const patientsCol = () => collection(db, 'clinics', uid, 'patients');
 const patientRef = id => doc(db, 'clinics', uid, 'patients', String(id));
 function cur(){ return patients.find(x=>x.id===currentId); }
-function blankChart(){ return { tel:"", addr:"", note:"", cause:"", injuries:[], marks:[], visits:[], legcheck:{ right:"", left:"", diag:"" } }; }
+function blankChart(){ return { tel:"", addr:"", note:"", reviewAsked:false, cause:"", injuries:[], marks:[], visits:[], legcheck:{ right:"", left:"", diag:"" } }; }
 
 /* ---------- 認証 ---------- */
 $("btn-login").addEventListener("click", async ()=>{
@@ -281,6 +282,7 @@ async function saveBasic(){
   const c = p.chart;
   c.tel=$("f-tel").value.trim(); c.addr=$("f-addr").value.trim();
   c.note=$("f-note").value.trim();
+  c.reviewAsked = $("f-review").checked;
   delete c.kanji; delete c.type; delete c.ratio; delete c.sym; delete c.num; delete c.insurer; delete c.insnum;
   await setDoc(patientRef(p.id), { name:p.name, birth:p.birth, sex:p.sex, chart:c, updatedAt:serverTimestamp() }, { merge:true });
   $("d-title").textContent = "施術録：" + p.name + " さん";
@@ -350,6 +352,7 @@ function openPatient(id){
   $("f-name").value=p.name||""; $("f-dob").value=p.birth||""; $("f-gender").value=p.sex||"";
   $("f-tel").value=c.tel||""; $("f-addr").value=c.addr||"";
   $("f-note").value=c.note||""; $("f-cause").value=c.cause||"";
+  $("f-review").checked = !!c.reviewAsked;
   renderInjuries(); renderMarks(); renderLegcheck(); renderVisits(); renderScores();
   switchTab("page1"); show("detail"); window.scrollTo(0,0);
 }
