@@ -86,7 +86,7 @@
 </head>
 <body>
 <header>
-  <h1>わかば施術録・記録システム</h1><span class="ver">V14</span>
+  <h1>わかば施術録・記録システム</h1><span class="ver">V15</span>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
   <button class="btn sub hidden" id="btn-home">患者一覧</button>
@@ -276,9 +276,36 @@ async function loadPatients(){
     ch.legcheck = Object.assign({ right:"", left:"", diag:"" }, (v.chart&&v.chart.legcheck)||{});
     patients.push({ id:d.id, name:v.name||"", birth:v.birth||"", sex:v.sex||"", chart:ch });
   });
+  await dedupePatients();
   patients.sort((a,b)=> (a.name||"").localeCompare(b.name||"", "ja"));
   renderKanaRow();
   renderList();
+}
+async function dedupePatients(){
+  const groups = {};
+  patients.forEach(p=>{ if(!p.name) return; const k = p.name + "|" + (p.birth||"") + "|" + (p.sex||""); (groups[k] = groups[k] || []).push(p); });
+  for(const k of Object.keys(groups)){
+    const g = groups[k];
+    if(g.length < 2) continue;
+    const withH = [];
+    for(const p of g){ const hs = await loadHistories(p.id); withH.push({ p, n: hs.length }); }
+    withH.sort((a,b)=> b.n - a.n);
+    const primary = withH[0].p, pc = primary.chart;
+    for(let i=1; i<withH.length; i++){
+      const sc = withH[i].p.chart;
+      ["tel","addr","note","cause"].forEach(f=>{ if(!pc[f] && sc[f]) pc[f] = sc[f]; });
+      if(!pc.marks.length && sc.marks.length) pc.marks = sc.marks;
+      if(!pc.injuries.length && sc.injuries.length) pc.injuries = sc.injuries;
+      if(!(pc.legcheck.right || pc.legcheck.left || pc.legcheck.diag) && (sc.legcheck.right || sc.legcheck.left || sc.legcheck.diag)) pc.legcheck = sc.legcheck;
+      pc.reviewAsked = pc.reviewAsked || sc.reviewAsked;
+      const seen = new Set(pc.visits.map(v=> (v.date||"") + "|" + (v.menu||"")));
+      sc.visits.forEach(v=>{ const key = (v.date||"") + "|" + (v.menu||""); if(!seen.has(key)){ pc.visits.push(v); seen.add(key); } });
+      pc.visits.sort((a,b)=> (a.date||"").localeCompare(b.date||""));
+      await setDoc(patientRef(primary.id), { chart: pc, updatedAt: serverTimestamp() }, { merge:true });
+      await setDoc(patientRef(withH[i].p.id), { deleted:true, deletedAt: serverTimestamp(), mergedInto: primary.id }, { merge:true });
+      patients = patients.filter(x=> x.id !== withH[i].p.id);
+    }
+  }
 }
 async function saveBasic(){
   const p = cur(); if(!p) return;
