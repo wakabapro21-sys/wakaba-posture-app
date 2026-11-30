@@ -58,6 +58,11 @@
   .pt circle{ fill:#fff; stroke:#9DB8B2; stroke-width:1.5; }
   .pt text{ font-size:13px; fill:transparent; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
   .pt.on circle{ fill:#FDECEC; stroke:var(--red); stroke-width:2; }
+  .legcheck{ margin-top:12px; border-top:1px dashed #cfd8d3; padding-top:10px; display:grid; gap:8px; text-align:left; }
+  .lc-row{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .lc-row .lc-label{ font-size:13px; font-weight:700; color:var(--teal-dark); min-width:52px; }
+  .lc-btn{ border:1.5px solid var(--teal); background:#fff; color:var(--teal-dark); border-radius:999px; padding:5px 14px; font-size:14px; font-weight:700; cursor:pointer; }
+  .lc-btn.on{ background:var(--teal); color:#fff; }
   .pt.on text{ fill:var(--red); font-weight:900; }
   .mark-list{ font-size:14px; margin-top:8px; text-align:center; }
   .mark-list b{ color:var(--red); }
@@ -79,7 +84,7 @@
 </head>
 <body>
 <header>
-  <h1>わかば電子カルテ</h1><span class="ver">V7</span>
+  <h1>わかば電子カルテ</h1><span class="ver">V8</span>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
   <button class="btn sub hidden" id="btn-home">患者一覧</button>
@@ -159,6 +164,11 @@
           <div class="body-box"><svg id="body-front" width="200" height="380" viewBox="0 0 200 380"></svg><div class="cap">前面</div></div>
           <div class="body-box"><svg id="body-back" width="200" height="380" viewBox="0 0 200 380"></svg><div class="cap">背面</div></div>
         </div>
+        <div class="legcheck">
+          <div class="lc-row"><span class="lc-label">右脚</span><button type="button" class="lc-btn" data-leg="right" data-val="S">S</button><button type="button" class="lc-btn" data-leg="right" data-val="L">L</button></div>
+          <div class="lc-row"><span class="lc-label">左脚</span><button type="button" class="lc-btn" data-leg="left" data-val="S">S</button><button type="button" class="lc-btn" data-leg="left" data-val="L">L</button></div>
+          <div class="lc-row"><span class="lc-label">診断</span><button type="button" class="lc-btn" data-leg="diag" data-val="+D">+D</button><button type="button" class="lc-btn" data-leg="diag" data-val="-D">-D</button><button type="button" class="lc-btn" data-leg="diag" data-val="CS">CS</button><button type="button" class="lc-btn" data-leg="diag" data-val="BCS">BCS</button><button type="button" class="lc-btn" data-leg="diag" data-val="X-D">X-D</button></div>
+        </div>
         <p class="mark-list" id="mark-list"></p>
         <div style="text-align:center;"><button class="btn" id="btn-save-marks">痛いところを保存</button></div>
       </div>
@@ -216,7 +226,7 @@ let currentId = null;
 const patientsCol = () => collection(db, 'clinics', uid, 'patients');
 const patientRef = id => doc(db, 'clinics', uid, 'patients', String(id));
 function cur(){ return patients.find(x=>x.id===currentId); }
-function blankChart(){ return { tel:"", addr:"", note:"", cause:"", injuries:[], marks:[], visits:[] }; }
+function blankChart(){ return { tel:"", addr:"", note:"", cause:"", injuries:[], marks:[], visits:[], legcheck:{ right:"", left:"", diag:"" } }; }
 
 /* ---------- 認証 ---------- */
 $("btn-login").addEventListener("click", async ()=>{
@@ -253,7 +263,9 @@ async function loadPatients(){
   snap.forEach(d=>{
     const v = d.data();
     if(v.deleted) return;
-    patients.push({ id:d.id, name:v.name||"", birth:v.birth||"", sex:v.sex||"", chart:Object.assign(blankChart(), v.chart||{}) });
+    const ch = Object.assign(blankChart(), v.chart||{});
+    ch.legcheck = Object.assign({ right:"", left:"", diag:"" }, (v.chart&&v.chart.legcheck)||{});
+    patients.push({ id:d.id, name:v.name||"", birth:v.birth||"", sex:v.sex||"", chart:ch });
   });
   patients.sort((a,b)=> (a.name||"").localeCompare(b.name||"", "ja"));
   renderKanaRow();
@@ -338,7 +350,7 @@ function openPatient(id){
   $("f-name").value=p.name||""; $("f-dob").value=p.birth||""; $("f-gender").value=p.sex||"";
   $("f-tel").value=c.tel||""; $("f-addr").value=c.addr||"";
   $("f-note").value=c.note||""; $("f-cause").value=c.cause||"";
-  renderInjuries(); renderMarks(); renderVisits(); renderScores();
+  renderInjuries(); renderMarks(); renderLegcheck(); renderVisits(); renderScores();
   switchTab("page1"); show("detail"); window.scrollTo(0,0);
 }
 
@@ -398,6 +410,19 @@ function figureSVG(points, side){
   const pts = points.map(([name,x,y])=>`<g class="pt" data-mark="${esc(name+"（"+side+"）")}" transform="translate(${x},${y})"><circle r="12"></circle><text>✓</text></g>`).join("");
   return body + pts;
 }
+function renderLegcheck(){
+  const p = cur(); if(!p) return;
+  const lc = p.chart.legcheck || { right:"", left:"", diag:"" };
+  document.querySelectorAll(".lc-btn").forEach(b=>{
+    b.classList.toggle("on", lc[b.dataset.leg]===b.dataset.val);
+  });
+}
+document.querySelectorAll(".lc-btn").forEach(b=> b.addEventListener("click", ()=>{
+  const p = cur(); if(!p) return;
+  const lc = p.chart.legcheck;
+  lc[b.dataset.leg] = (lc[b.dataset.leg]===b.dataset.val) ? "" : b.dataset.val;
+  renderLegcheck();
+}));
 function renderMarks(){
   const p = cur(); if(!p) return;
   // 旧形式（前後区別なし）のチェックは背面として引き継ぐ
