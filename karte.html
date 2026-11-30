@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>わかば電子カルテ</title>
+<title>わかば施術録・記録システム</title>
 <style>
   :root{ --teal:#0F766E; --teal-dark:#0B5A54; --bg:#F4F7F6; --card:#fff; --line:#D8E2DF; --text:#21332F; --muted:#6B7B76; --warn:#B45309; --red:#DC2626; }
   *{ box-sizing:border-box; margin:0; padding:0; }
@@ -86,12 +86,17 @@
 </head>
 <body>
 <header>
-  <h1>わかば電子カルテ</h1><span class="ver">V12</span>
+  <h1>わかば施術録・記録システム</h1><span class="ver">V14</span>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
   <button class="btn sub hidden" id="btn-home">患者一覧</button>
-  <button class="btn sub hidden" id="btn-logout">ログアウト</button>
+  <button class="btn sub hidden" id="btn-menu">≡ MENU</button>
 </header>
+<div id="menu-panel" class="hidden" style="position:sticky; top:0; z-index:9; background:#fff; border-bottom:2px solid var(--teal); padding:10px 16px; display:flex; gap:8px; flex-wrap:wrap;">
+  <button class="btn sub" id="menu-open-app">姿勢分析アプリを開く</button>
+  <button class="btn sub" id="menu-open-list">患者一覧</button>
+  <button class="btn sub" id="menu-logout">ログアウト</button>
+</div>
 <main>
   <!-- ログイン -->
   <section id="view-login" class="login-wrap">
@@ -237,20 +242,24 @@ $("btn-login").addEventListener("click", async ()=>{
   }catch(e){ $("login-err").textContent = "ログインできませんでした。メールアドレスとパスワードを確認してください。"; }
 });
 $("login-pass").addEventListener("keydown", e=>{ if(e.key==="Enter") $("btn-login").click(); });
-$("btn-logout").addEventListener("click", ()=> signOut(auth));
+$("btn-menu").addEventListener("click", ()=> $("menu-panel").classList.toggle("hidden"));
+$("menu-open-app").addEventListener("click", ()=>{ location.href = "index.html"; });
+$("menu-open-list").addEventListener("click", ()=>{ $("menu-panel").classList.add("hidden"); renderList(); show("list"); });
+$("menu-logout").addEventListener("click", ()=> signOut(auth));
 
 onAuthStateChanged(auth, async user=>{
   if(user){
     uid = user.uid;
     $("who").textContent = user.email || "";
-    $("btn-logout").classList.remove("hidden");
+    $("btn-menu").classList.remove("hidden");
     $("view-login").classList.add("hidden");
     await loadPatients();
     show("list");
   }else{
     uid = null; patients = []; currentId = null;
     $("who").textContent = "";
-    $("btn-logout").classList.add("hidden"); $("btn-home").classList.add("hidden");
+    $("btn-home").classList.add("hidden");
+    $("btn-menu").classList.add("hidden"); $("menu-panel").classList.add("hidden");
     $("view-list").classList.add("hidden"); $("view-detail").classList.add("hidden");
     $("view-login").classList.remove("hidden");
   }
