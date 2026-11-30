@@ -84,7 +84,7 @@
 </head>
 <body>
 <header>
-  <h1>わかば電子カルテ</h1><span class="ver">V9</span>
+  <h1>わかば電子カルテ</h1><span class="ver">V10</span>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
   <button class="btn sub hidden" id="btn-home">患者一覧</button>
@@ -155,7 +155,7 @@
         <button class="btn sub" id="btn-add-injury">＋ 負傷を追加</button>
         <h3>負傷原因・症状等</h3>
         <textarea id="f-cause" rows="4" style="width:100%;" placeholder="いつ・どこで・何を・どうして、どこを負傷したか。疼痛・腫脹・圧痛などの所見も"></textarea>
-        <div style="margin-top:8px;"><button class="btn" id="btn-save-cause">原因・症状を保存</button></div>
+        <div style="margin-top:8px;"><button class="btn" id="btn-save-cause">保存</button></div>
       </div>
 
       <div class="card">
@@ -171,7 +171,7 @@
           <div class="lc-row"><span class="lc-label">診断</span><button type="button" class="lc-btn" data-leg="diag" data-val="+D">+D</button><button type="button" class="lc-btn" data-leg="diag" data-val="-D">-D</button><button type="button" class="lc-btn" data-leg="diag" data-val="CS">CS</button><button type="button" class="lc-btn" data-leg="diag" data-val="BCS">BCS</button><button type="button" class="lc-btn" data-leg="diag" data-val="X-D">X-D</button></div>
         </div>
         <p class="mark-list" id="mark-list"></p>
-        <div style="text-align:center;"><button class="btn" id="btn-save-marks">痛いところを保存</button></div>
+        <div style="text-align:center;"><button class="btn" id="btn-save-marks">保存</button></div>
       </div>
     </div>
 
@@ -283,6 +283,7 @@ async function saveBasic(){
   c.tel=$("f-tel").value.trim(); c.addr=$("f-addr").value.trim();
   c.note=$("f-note").value.trim();
   c.reviewAsked = $("f-review").checked;
+  c.cause = $("f-cause").value;
   delete c.kanji; delete c.type; delete c.ratio; delete c.sym; delete c.num; delete c.insurer; delete c.insnum;
   await setDoc(patientRef(p.id), { name:p.name, birth:p.birth, sex:p.sex, chart:c, updatedAt:serverTimestamp() }, { merge:true });
   $("d-title").textContent = "施術録：" + p.name + " さん";
@@ -382,9 +383,7 @@ $("btn-add-injury").addEventListener("click", async ()=>{
   await saveChart(); renderInjuries();
 });
 $("btn-save-basic").addEventListener("click", saveBasic);
-$("btn-save-cause").addEventListener("click", async ()=>{
-  const p = cur(); if(!p) return; p.chart.cause = $("f-cause").value; await saveChart();
-});
+$("btn-save-cause").addEventListener("click", saveBasic);
 
 /* ---------- 人体図（前面・背面は別々にチェック） ---------- */
 const FRONT_POINTS = [
@@ -447,7 +446,7 @@ function renderMarkList(){
   const p = cur(); if(!p) return;
   $("mark-list").innerHTML = p.chart.marks.length ? "✅ が付いている部位：<b>" + p.chart.marks.map(esc).join("、") + "</b>" : "まだ ✅ は付いていません。";
 }
-$("btn-save-marks").addEventListener("click", saveChart);
+$("btn-save-marks").addEventListener("click", saveBasic);
 
 /* ---------- 施術明細 ---------- */
 function renderVisits(){
