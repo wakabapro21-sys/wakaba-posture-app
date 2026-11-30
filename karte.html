@@ -19,6 +19,7 @@
   header .who{ font-size:12px; opacity:.9; }
   button{ font-family:inherit; cursor:pointer; border:none; border-radius:8px; }
   .btn{ background:var(--teal); color:#fff; padding:9px 16px; font-size:14px; font-weight:700; }
+  .btn.danger{ background:#fff; color:#B3261E; border:1.5px solid #B3261E; }
   .btn.sub{ background:#E3EDEA; color:var(--teal-dark); }
   .btn.danger{ background:#FDECEC; color:#B3261E; }
   main{ max-width:980px; margin:0 auto; padding:16px; }
@@ -84,7 +85,7 @@
 </head>
 <body>
 <header>
-  <h1>わかば電子カルテ</h1><span class="ver">V10</span>
+  <h1>わかば電子カルテ</h1><span class="ver">V11</span>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
   <button class="btn sub hidden" id="btn-home">患者一覧</button>
@@ -144,9 +145,6 @@
           <div class="field" style="grid-column:1/-1;"><label>注意メモ（アレルギー・既往・配慮事項など）</label><textarea id="f-note" rows="2"></textarea></div>
           <div class="field" style="grid-column:1/-1;"><label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:15px; color:var(--ink);"><input type="checkbox" id="f-review" style="width:20px; height:20px; accent-color:var(--teal);"> 口コミお願い済み ✅</label></div>
         </div>
-        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn" id="btn-save-basic">保存</button>
-        </div>
       </div>
 
       <div class="card">
@@ -155,7 +153,6 @@
         <button class="btn sub" id="btn-add-injury">＋ 負傷を追加</button>
         <h3>負傷原因・症状等</h3>
         <textarea id="f-cause" rows="4" style="width:100%;" placeholder="いつ・どこで・何を・どうして、どこを負傷したか。疼痛・腫脹・圧痛などの所見も"></textarea>
-        <div style="margin-top:8px;"><button class="btn" id="btn-save-cause">保存</button></div>
       </div>
 
       <div class="card">
@@ -173,6 +170,7 @@
         <p class="mark-list" id="mark-list"></p>
         <div style="text-align:center;"><button class="btn" id="btn-save-marks">保存</button></div>
       </div>
+      <div style="text-align:right; margin:4px 0 8px;"><button class="btn danger" id="btn-delete-patient">患者を削除</button></div>
     </div>
 
     <div id="page2" class="hidden">
@@ -382,8 +380,16 @@ $("btn-add-injury").addEventListener("click", async ()=>{
   p.chart.injuries.push({name:"", date:"", first:today(), end:"", outcome:""});
   await saveChart(); renderInjuries();
 });
-$("btn-save-basic").addEventListener("click", saveBasic);
-$("btn-save-cause").addEventListener("click", saveBasic);
+$("btn-save-marks").addEventListener("click", saveBasic);
+$("btn-delete-patient").addEventListener("click", async ()=>{
+  const p = cur(); if(!p) return;
+  if(!confirm("「" + (p.name||"") + "」さんを削除しますか？\nカルテの一覧から消えます。この操作は元に戻せません。")) return;
+  await setDoc(patientRef(p.id), { deleted:true, deletedAt:serverTimestamp() }, { merge:true });
+  patients = patients.filter(x=>x.id!==p.id);
+  currentId = null;
+  toast("削除しました");
+  renderKanaRow(); renderList(); show("list"); window.scrollTo(0,0);
+});
 
 /* ---------- 人体図（前面・背面は別々にチェック） ---------- */
 const FRONT_POINTS = [
@@ -446,7 +452,6 @@ function renderMarkList(){
   const p = cur(); if(!p) return;
   $("mark-list").innerHTML = p.chart.marks.length ? "✅ が付いている部位：<b>" + p.chart.marks.map(esc).join("、") + "</b>" : "まだ ✅ は付いていません。";
 }
-$("btn-save-marks").addEventListener("click", saveBasic);
 
 /* ---------- 施術明細 ---------- */
 function renderVisits(){
