@@ -82,20 +82,37 @@
   .login-wrap{ max-width:420px; margin:40px auto; }
   .login-wrap .field{ margin-bottom:12px; }
   .err{ color:#B3261E; font-size:13px; margin-top:8px; }
+  .kmenu-overlay{ position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:1200; opacity:0; pointer-events:none; transition:opacity .2s; }
+  .kmenu-overlay.on{ opacity:1; pointer-events:auto; }
+  .kdrawer{ position:absolute; right:0; top:0; height:100%; width:min(86vw,360px); background:#F8FAFC; overflow:auto; box-shadow:-10px 0 30px rgba(0,0,0,.15); transform:translateX(102%); transition:transform .22s; }
+  .kmenu-overlay.on .kdrawer{ transform:none; }
+  .kdrawer-head{ display:flex; justify-content:space-between; align-items:center; background:#fff; padding:22px 18px 16px; border-bottom:1px solid #E2E8F0; margin-bottom:16px; }
+  .kdrawer-head b{ font-size:20px; }
+  .kdrawer-head .ksub{ color:#64748B; font-size:12px; margin-top:2px; }
+  .kx{ background:#F1F5F9; border-radius:9px; width:38px; height:38px; font-size:20px; }
+  .knav{ display:grid; gap:8px; padding:0 18px; }
+  .knav button{ border:1px solid #E2E8F0; background:#fff; border-radius:12px; padding:14px; text-align:left; font-weight:700; font-size:15px; color:var(--text); }
+  .knav button.primary{ background:var(--teal); color:#fff; border-color:var(--teal); }
+  .knav button.logout{ margin-top:14px; border:1px solid #FCA5A5; background:#FFF7F7; color:#991B1B; }
 </style>
 </head>
 <body>
 <header>
-  <h1>わかば施術録・記録システム</h1><span class="ver">V15</span>
+  <h1>わかば施術録・記録システム</h1><span class="ver">V16</span>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
   <button class="btn sub hidden" id="btn-home">患者一覧</button>
   <button class="btn sub hidden" id="btn-menu">≡ MENU</button>
 </header>
-<div id="menu-panel" class="hidden" style="position:sticky; top:0; z-index:9; background:#fff; border-bottom:2px solid var(--teal); padding:10px 16px; display:flex; gap:8px; flex-wrap:wrap;">
-  <button class="btn sub" id="menu-open-app">姿勢分析アプリを開く</button>
-  <button class="btn sub" id="menu-open-list">患者一覧</button>
-  <button class="btn sub" id="menu-logout">ログアウト</button>
+<div id="kmenu-overlay" class="kmenu-overlay">
+  <aside class="kdrawer">
+    <div class="kdrawer-head"><div><b>MENU</b><div class="ksub">わかば施術録・記録システム</div></div><button class="kx" id="kmenu-close">×</button></div>
+    <div class="knav">
+      <button class="primary" id="menu-open-list">👥 患者一覧</button>
+      <button id="menu-open-app">📝 姿勢分析アプリを開く</button>
+      <button class="logout" id="menu-logout">🚪 ログアウト</button>
+    </div>
+  </aside>
 </div>
 <main>
   <!-- ログイン -->
@@ -242,10 +259,13 @@ $("btn-login").addEventListener("click", async ()=>{
   }catch(e){ $("login-err").textContent = "ログインできませんでした。メールアドレスとパスワードを確認してください。"; }
 });
 $("login-pass").addEventListener("keydown", e=>{ if(e.key==="Enter") $("btn-login").click(); });
-$("btn-menu").addEventListener("click", ()=> $("menu-panel").classList.toggle("hidden"));
+const closeKmenu = ()=> $("kmenu-overlay").classList.remove("on");
+$("btn-menu").addEventListener("click", ()=> $("kmenu-overlay").classList.add("on"));
+$("kmenu-close").addEventListener("click", closeKmenu);
+$("kmenu-overlay").addEventListener("click", e=>{ if(e.target===$("kmenu-overlay")) closeKmenu(); });
 $("menu-open-app").addEventListener("click", ()=>{ location.href = "index.html"; });
-$("menu-open-list").addEventListener("click", ()=>{ $("menu-panel").classList.add("hidden"); renderList(); show("list"); });
-$("menu-logout").addEventListener("click", ()=> signOut(auth));
+$("menu-open-list").addEventListener("click", ()=>{ closeKmenu(); renderList(); show("list"); });
+$("menu-logout").addEventListener("click", ()=>{ closeKmenu(); signOut(auth); });
 
 onAuthStateChanged(auth, async user=>{
   if(user){
@@ -259,7 +279,7 @@ onAuthStateChanged(auth, async user=>{
     uid = null; patients = []; currentId = null;
     $("who").textContent = "";
     $("btn-home").classList.add("hidden");
-    $("btn-menu").classList.add("hidden"); $("menu-panel").classList.add("hidden");
+    $("btn-menu").classList.add("hidden"); $("kmenu-overlay").classList.remove("on");
     $("view-list").classList.add("hidden"); $("view-detail").classList.add("hidden");
     $("view-login").classList.remove("hidden");
   }
