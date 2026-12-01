@@ -298,7 +298,7 @@ body.v271-signed-out #v100Cloud > div#v100Msg.v100note{display:block!important}
 </style>
 </head>
 <body class="v271-signed-out">
-<header><h1>AI姿勢＆3次元歪み分析システム</h1><p>3方向写真による姿勢バランス分析 <span id="wakabaVersionLabel" style="display:inline-block;margin-left:8px;padding:2px 7px;border:1px solid rgba(255,255,255,.65);border-radius:6px;font-size:11px;font-weight:700;white-space:nowrap">V527</span></p></header>
+<header><h1>AI姿勢＆3次元歪み分析システム</h1><p>3方向写真による姿勢バランス分析 <span id="wakabaVersionLabel" style="display:inline-block;margin-left:8px;padding:2px 7px;border:1px solid rgba(255,255,255,.65);border-radius:6px;font-size:11px;font-weight:700;white-space:nowrap">V528</span></p></header>
 
 
 <button id="v77MenuBtn" type="button">☰ MENU</button>
@@ -1880,9 +1880,9 @@ window.addEventListener('wakaba:v103-patient-saved',e=>{if(e.detail)v104SyncPati
 window.addEventListener('wakaba:v103-history-saved',e=>v104SyncLatestHistory(e.detail&&e.detail.id));
 
 
-let v527AutoImportDone=false;
-async function v527AutoImport(){
- if(v527AutoImportDone)return; v527AutoImportDone=true;
+let v528AutoImportDone=false;
+async function v528AutoImport(){
+ if(v528AutoImportDone)return; v528AutoImportDone=true;
  try{
   if(!auth.currentUser||!v230OwnerAllowed(auth.currentUser))return;
   const snap=await getDocs(collection(db,'clinics',auth.currentUser.uid,'patients'));
@@ -1890,12 +1890,20 @@ async function v527AutoImport(){
   const keyOf=c=>String(c.name||'')+'|'+String(c.birth||'')+'|'+String(c.sex||'');
   const keys=new Set(local.map(keyOf));
   const deletedIds=JSON.parse(localStorage.getItem('wakaba_v297_deleted_patient_ids')||'[]');
-  let added=0;
+  let added=0,filled=0;
   for(const d of snap.docs){
    const raw=d.data()||{}; if(raw.deleted===true)continue;
    const id=String(raw.localId||raw.id||d.id);
    if(Array.isArray(deletedIds)&&deletedIds.includes(id))continue;
-   if(byId.has(id))continue;
+   if(byId.has(id)){
+    const c=byId.get(id); let changed=false;
+    if(!c.name&&raw.name){c.name=raw.name;changed=true}
+    if(!c.kana&&(raw.name||c.name)){c.kana=raw.name||c.name;changed=true}
+    if(!c.birth&&raw.birth){c.birth=raw.birth;changed=true}
+    if(!c.sex&&raw.sex){c.sex=raw.sex;changed=true}
+    if(changed){filled++;keys.add(keyOf(c))}
+    continue;
+   }
    const cloud={...raw,id:raw.id??id}; delete cloud.updatedAt; delete cloud.localId; delete cloud.chart; delete cloud.deleted; delete cloud.deletedAt; delete cloud.mergedInto;
    if(keys.has(keyOf(cloud)))continue;
    local.unshift(cloud); byId.set(id,cloud); keys.add(keyOf(cloud)); added++;
@@ -1906,8 +1914,8 @@ async function v527AutoImport(){
    lh.sort((a,b)=>String(b.date||b.created||'').localeCompare(String(a.date||a.created||'')));
    localStorage.setItem('wakaba_v63_history_'+id,JSON.stringify(lh.slice(0,30)));
   }
-  if(added>0){ localStorage.setItem('wakaba_v61_customers',JSON.stringify(local)); setTimeout(()=>location.reload(),600); }
- }catch(e){ console.error('V527 auto import',e); }
+  if(added>0||filled>0){ localStorage.setItem('wakaba_v61_customers',JSON.stringify(local)); setTimeout(()=>location.reload(),600); }
+ }catch(e){ console.error('V528 auto import',e); }
 }
 async function restoreAll(){
  if(!v230OwnerAllowed(auth.currentUser)){v230Block(auth.currentUser);return}
@@ -1953,7 +1961,7 @@ function v266ShowLegal(index){const help=document.getElementById('v77Help');if(!
 $('v266Terms').onclick=e=>{e.preventDefault();v266ShowLegal(1)}; $('v266Privacy').onclick=e=>{e.preventDefault();v266ShowLegal(0)};
 document.getElementById('v270MenuLogout')?.addEventListener('click',()=>{document.getElementById('v77Menu')?.classList.remove('on');sessionStorage.removeItem('wakaba_v165_menu');document.getElementById('v100SignOut')?.click();});
 $('v100SignOut').onclick=async()=>{sessionStorage.setItem('wakaba_v269_login_return','1');sessionStorage.setItem('wakaba_v165_page','home');document.getElementById('v77Menu')?.classList.remove('on');await signOut(auth);if(auth.currentUser!==null)throw new Error('ログアウト状態を確認できません');v271AuthView(false);sessionStorage.removeItem('wakaba_logout_pending');sessionStorage.setItem('wakaba_logout_done','1');document.getElementById('wakabaLogoutDone').hidden=false;};$('v102Restore').onclick=restoreAll;
-onAuthStateChanged(auth,async u=>{v271AuthView(!!u);if(!u){document.getElementById('v230AccountShield')?.remove()}if(u){sessionStorage.removeItem('wakaba_logout_done');document.getElementById('wakabaLogoutDone').hidden=true;if(!v230Block(u))return;localStorage.setItem('wakaba_clinic_uid',u.uid);localStorage.setItem('wakaba_clinic_email',u.email||'');const ce=$('v112ClinicEmail'),ci=$('v112ClinicId');if(ce)ce.textContent='ログイン：'+(u.email||'メール未設定');if(ci)ci.textContent='院ID：'+u.uid;status.textContent='ログイン済み';$('v100Login').style.display='none';$('v100Actions').style.display='block';v527AutoImport();/* V270: successful authentication returns to the customer list; cloud controls remain accessible from MENU */$('v100Cloud').style.display='none';$('v101CloudBackdrop').style.display='none';document.getElementById('v77Menu')?.classList.remove('on');sessionStorage.removeItem('wakaba_v165_menu');sessionStorage.setItem('wakaba_v165_page','home');sessionStorage.removeItem('wakaba_v269_login_return');document.querySelectorAll('#v77Patient,#v77Reports,#v77Mypage,#v77News,#v77Help,#v77Settings,#v341Manual').forEach(e=>e.classList.remove('on'));document.getElementById('v61Home')?.classList.remove('v77hidden');document.body.classList.remove('v61-analysis');msg.innerHTML='<span class="v100ok">端末内の旧データは自動復元しません。</span>';
+onAuthStateChanged(auth,async u=>{v271AuthView(!!u);if(!u){document.getElementById('v230AccountShield')?.remove()}if(u){sessionStorage.removeItem('wakaba_logout_done');document.getElementById('wakabaLogoutDone').hidden=true;if(!v230Block(u))return;localStorage.setItem('wakaba_clinic_uid',u.uid);localStorage.setItem('wakaba_clinic_email',u.email||'');const ce=$('v112ClinicEmail'),ci=$('v112ClinicId');if(ce)ce.textContent='ログイン：'+(u.email||'メール未設定');if(ci)ci.textContent='院ID：'+u.uid;status.textContent='ログイン済み';$('v100Login').style.display='none';$('v100Actions').style.display='block';v528AutoImport();/* V270: successful authentication returns to the customer list; cloud controls remain accessible from MENU */$('v100Cloud').style.display='none';$('v101CloudBackdrop').style.display='none';document.getElementById('v77Menu')?.classList.remove('on');sessionStorage.removeItem('wakaba_v165_menu');sessionStorage.setItem('wakaba_v165_page','home');sessionStorage.removeItem('wakaba_v269_login_return');document.querySelectorAll('#v77Patient,#v77Reports,#v77Mypage,#v77News,#v77Help,#v77Settings,#v341Manual').forEach(e=>e.classList.remove('on'));document.getElementById('v61Home')?.classList.remove('v77hidden');document.body.classList.remove('v61-analysis');msg.innerHTML='<span class="v100ok">端末内の旧データは自動復元しません。</span>';
 status.textContent='ログイン済み';msg.textContent='既存の端末患者は自動再登録しません。新規患者の保存時のみクラウドへ同期します。';}else{status.textContent='未接続';$('v100Login').style.display='block';$('v100Actions').style.display='none';msg.textContent='患者情報は登録時にクラウドへ保存します。写真は送信しません。'}});
 </script>
 
