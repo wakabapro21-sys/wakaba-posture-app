@@ -66,6 +66,10 @@
   .lc-btn{ border:1.5px solid var(--teal); background:#fff; color:var(--teal-dark); border-radius:999px; padding:5px 14px; font-size:14px; font-weight:700; cursor:pointer; }
   .lc-btn.on{ background:var(--teal); color:#fff; }
   .pt.on text{ fill:var(--red); font-weight:900; }
+  .leghelp-item{ border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .leghelp-item h4{ font-size:14px; color:var(--teal-dark); margin-bottom:4px; }
+  .leghelp-item ul{ padding-left:1.2em; font-size:13px; line-height:1.7; }
+  .leghelp-item .target{ display:inline-block; background:#E0F2F1; color:var(--teal-dark); font-size:11px; font-weight:700; border-radius:10px; padding:1px 8px; margin-left:6px; }
   .mark-list{ font-size:14px; margin-top:8px; text-align:center; }
   .mark-list b{ color:var(--red); }
   .visit-table input, .visit-table select{ width:100%; padding:6px 7px; font-size:13px; }
@@ -94,11 +98,14 @@
   .knav button{ border:1px solid #E2E8F0; background:#fff; border-radius:12px; padding:14px; text-align:left; font-weight:700; font-size:15px; color:var(--text); }
   .knav button.primary{ background:var(--teal); color:#fff; border-color:var(--teal); }
   .knav button.logout{ margin-top:14px; border:1px solid #FCA5A5; background:#FFF7F7; color:#991B1B; }
+  .legal-box{ border:1px solid var(--line); border-radius:8px; background:#FBFDFC; padding:10px 12px; font-size:12px; line-height:1.7; max-height:170px; overflow:auto; white-space:pre-wrap; margin-top:6px; }
+  .plan-btn{ display:block; width:100%; text-align:left; margin-top:10px; padding:14px 16px; font-size:15px; }
+  .plan-btn .price{ font-weight:800; }
 </style>
 </head>
 <body>
 <header>
-  <h1>わかば施術録・記録システム</h1><span class="ver">V16</span>
+  <h1>わかば施術録・記録システム</h1><span class="ver">V18</span>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
   <button class="btn sub hidden" id="btn-home">患者一覧</button>
@@ -110,6 +117,7 @@
     <div class="knav">
       <button class="primary" id="menu-open-list">👥 患者一覧</button>
       <button id="menu-open-app">📝 姿勢分析アプリを開く</button>
+      <button id="menu-billing">💳 契約管理（プラン変更・解約）</button>
       <button class="logout" id="menu-logout">🚪 ログアウト</button>
     </div>
   </aside>
@@ -124,6 +132,104 @@
       <div class="field"><label>パスワード</label><input id="login-pass" type="password" autocomplete="current-password"></div>
       <button class="btn" id="btn-login" style="width:100%;">ログイン</button>
       <p class="err" id="login-err"></p>
+    </div>
+  </section>
+
+  <!-- ご案内（未契約・体験未開始） -->
+  <section id="view-guide" class="hidden">
+    <div class="card">
+      <h2>ご利用案内</h2>
+      <p style="font-size:14px; line-height:1.8;">このアカウントでは、「わかば施術録・記録システム」のご契約または無料体験を確認できませんでした。ご利用には、7日間の無料体験（カード登録不要）または有料プランのお申し込みが必要です。</p>
+      <button class="btn plan-btn" id="btn-guide-trial">🎁 7日間無料体験をはじめる（カード登録不要）</button>
+      <button class="btn plan-btn" id="btn-guide-buy-karte">📝 施術録 単体プランに申し込む（<span class="price">月額1,980円</span>・税込）</button>
+      <button class="btn plan-btn" id="btn-guide-buy-bundle">✨ セットプランに申し込む（<span class="price">月額4,980円</span>・税込）</button>
+      <p class="muted" style="margin-top:10px;">セットプランは「わかば姿勢分析」も使えるプランです。単体で両方申し込むより月980円お得です。すでに姿勢分析をご契約中の方がセットへ移る場合は、下の「契約管理」からプラン変更を行ってください。</p>
+      <p class="err" id="guide-err"></p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+        <button class="btn sub" id="btn-guide-portal">💳 契約管理（プラン変更・解約）</button>
+        <button class="btn sub" id="btn-guide-logout">🚪 ログアウト</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="trial-card">
+      <h2>無料体験の登録</h2>
+      <p class="muted" style="margin-bottom:12px;">7日間、カード登録不要でお試しいただけます。自動で有料契約・課金に移行することはありません。体験は事業者ごとに1回限りです。</p>
+      <div class="grid">
+        <div class="field"><label>代表者名</label><input id="t-name" autocomplete="name"></div>
+        <div class="field"><label>事業所名（院名）</label><input id="t-clinic" autocomplete="organization"></div>
+        <div class="field"><label>電話番号</label><input id="t-phone" inputmode="tel" autocomplete="tel"></div>
+        <div class="field"><label>郵便番号</label><input id="t-postal" inputmode="numeric" autocomplete="postal-code"></div>
+        <div class="field" style="grid-column:1/-1;"><label>住所</label><input id="t-address" autocomplete="street-address"></div>
+        <div class="field" style="grid-column:1/-1;"><label>建物名・部屋番号など（任意）</label><input id="t-building"></div>
+      </div>
+      <details style="margin-top:14px;">
+        <summary style="cursor:pointer; font-size:14px; font-weight:700; color:var(--teal-dark);">利用規約・プライバシーポリシーを確認する</summary>
+        <p class="muted" style="margin-top:8px;">利用規約</p>
+        <div class="legal-box">第1条（適用）
+本規約は、当サービス「わかば施術録・記録システム」の利用条件を定めます。利用者は登録時に本規約に同意するものとします。
+
+第2条（アカウント）
+利用者は正確な氏名、院名、住所、電話番号、メールアドレスを登録し、認証情報を適切に管理してください。第三者へのアカウント譲渡・貸与は禁止します。本サービスは「わかば姿勢分析」と共通のアカウントで利用できます。
+
+第3条（サービス内容）
+本サービスは、接骨院・整体院等における患者情報・施術記録の作成・管理を支援する記録システムです。本サービスは、柔道整復師法その他関係法令に定める施術録の保存要件その他の法的要件を満たすことを保証するものではありません。正式な施術録として利用するかどうかの判断、および法令上の保存義務への対応は、利用者の責任で行ってください。また、本サービスは医師による診断、疾病の発見、治療効果を保証するものではありません。患者への説明と適法な同意取得は利用者の責任です。
+
+第4条（無料体験）
+新規登録者は、当社所定の条件を満たす場合、登録・認証後にカード登録不要の7日間無料体験を利用できます。無料体験は初めてご利用になる事業者を対象に、1事業者につき1回限りです。過去に無料体験を利用した事業者や、同一事業者が別のアカウント（別のメールアドレス等）を作成して重複利用することはできません。登録時は事業所名・代表者名・住所・電話番号等の正確な情報をご入力ください。これらの情報は無料体験の重複利用防止および登録情報の確認に利用します。入力内容に不備や誤りがある場合は、確認または修正をお願いすることがあります。虚偽の登録情報や無料体験の重複利用その他の不正利用が確認された場合、事前通知なくアカウントの利用停止またはサービスの利用制限を行うことがあります。無料体験終了時に利用権限は終了します。自動的な有料契約・課金は発生しません。
+
+第5条（有料契約）
+利用者が別途申し込んだ場合に限り、有料サブスクリプションが開始します。料金は次のいずれかです。
+・本サービス単体：月額1,980円（税込）
+・「わかば姿勢分析」とのセット：月額4,980円（税込）
+決済はStripeを利用します。料金、更新日、支払方法は申込画面に表示します。
+
+第6条（解約）
+利用者はアプリ内から案内するStripeの契約管理画面で解約手続を行えます。次回の請求を止めるには、次回更新前に手続を完了してください。解約後も支払済み契約期間の満了までは利用でき、原則として日割り返金は行いません。契約期間満了後は有料機能を利用できません。法令上返金が必要な場合その他運営者が認める場合はこの限りではありません。
+
+第7条（禁止事項）
+不正アクセス、権限のない患者情報の利用、第三者の権利侵害、システムの不正解析・妨害、無料体験の不正取得等を禁止します。
+
+第8条（データ）
+保存する情報の範囲はプライバシーポリシーに従います。利用者は、必要な記録を適切に保存・バックアップし、端末消去やブラウザの仕様によるデータ消失に備えてください。月額契約の解約後も、支払済み契約期間の満了時点で患者情報・施術記録は直ちに削除されず、原則として満了後6か月間保管し、その後削除または匿名化します。法令上の保存義務がある記録については、保管期間の終了前に利用者自身で移管・保管してください。解約とアカウントの退会は別の手続です。退会・データ削除を希望する場合は、運営者へお問い合わせください。保存期間と削除方法については、プライバシーポリシーに従います。
+
+第9条（サービス変更・停止）
+保守、障害、法令上の必要その他合理的な理由によりサービスを変更・停止する場合があります。
+
+第10条（免責・責任）
+法令で許される範囲で、記録の正確性や特定目的への適合性を保証しません。本条は消費者契約法その他強行法規による責任を免除するものではありません。
+
+第11条（規約改定・連絡）
+重要な変更は合理的な方法で事前告知します。問い合わせ先は特商法表示の連絡先とします。
+
+第12条（準拠法・管轄）
+日本法を準拠法とします。裁判管轄は適用法令に従います。</div>
+        <p class="muted" style="margin-top:10px;">プライバシーポリシー</p>
+        <div class="legal-box">事業者：わかば整体院・接骨院（運営責任者：南 昇吾）。所在地・電話番号は特商法表示の請求時開示方式に従います。
+
+【取得する情報】
+・登録者情報：登録者氏名、院名、郵便番号、住所、電話番号、メールアドレス、Firebase認証ID、規約同意の日時・版、無料体験の開始・終了時刻、Stripeの顧客・契約ID、契約状態、操作上必要な技術情報。
+・患者情報（利用者が本サービスに入力する情報）：患者の氏名（フリガナ）、生年月日、性別、住所、電話番号、負傷に関する情報（負傷名、負傷年月日、初検年月日、転帰、負傷原因・症状）、施術記録（来院日、施術内容、経過、経過所見、金額）、痛みの部位に関する記録、および「わかば姿勢分析」と連携した場合の分析数値・履歴。氏名はフリガナのみとし、被保険者証の記号・番号等の保険情報は取得しません。
+
+【利用目的】
+登録情報の確認、登録・認証、無料体験の管理、不正利用防止、契約・決済・解約管理、サービス提供、サポート、セキュリティ確保、法令対応。
+
+【患者情報の取扱いと責任】
+・患者情報の管理主体は、本サービスを導入した利用者（院）です。運営者は、利用者からの委託を受けて、システムの提供およびデータの保存・処理を行います。
+・利用者は、患者から必要な同意を取得し、個人情報保護法その他関係法令を遵守してください。患者情報の入力範囲・正確性・保管の要否の判断は利用者の責任で行ってください。
+・患者情報は、利用者ごとのアカウントに分離して保存し、他の利用者からアクセスできないよう管理します。
+
+【外部サービス】
+Google/Firebase・Google Cloud（ログイン認証、登録情報・患者情報等の保存・処理）、Stripe（有料契約の決済・管理）を利用します。各サービスによる情報の取扱いについては、各提供事業者のプライバシーポリシー等をご確認ください。
+
+【保管・削除】
+月額契約の解約・契約期間満了後も、クラウドに保存された患者情報・施術記録は原則6か月間保管し、その期間は再契約した場合に引き継げます。保管期間を過ぎた情報は削除または匿名化します。法令上の保存義務がある情報（施術録等）については、利用者が自らの責任で別途保管してください。本サービスの保管期間は法令上の保存期間を保証するものではありません。退会・削除の申し出は問い合わせ先で受け付け、本人確認および法令上の保存義務等を確認して対応します。端末・ブラウザ内の情報は運営者側から削除できない場合があります。契約・決済記録、規約同意記録、無料体験利用履歴は、会計・法令対応、不正利用防止、紛争対応等のため患者データとは別に必要な期間保管します。
+
+【開示等の請求・問い合わせ】
+アプリ内のお問い合わせフォームからご連絡ください（本人確認のうえ法令に従い対応します）。</div>
+      </details>
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; margin-top:14px;"><input type="checkbox" id="t-agree" style="width:20px; height:20px; accent-color:var(--teal);"> 利用規約・プライバシーポリシーに同意します</label>
+      <button class="btn" id="btn-trial-start" style="width:100%; margin-top:12px;">無料体験を開始する</button>
+      <p class="err" id="trial-err"></p>
     </div>
   </section>
 
@@ -191,6 +297,55 @@
           <div class="lc-row"><span class="lc-label">左脚</span><button type="button" class="lc-btn" data-leg="left" data-val="S">S</button><button type="button" class="lc-btn" data-leg="left" data-val="L">L</button></div>
           <div class="lc-row"><span class="lc-label">診断</span><button type="button" class="lc-btn" data-leg="diag" data-val="+D">+D</button><button type="button" class="lc-btn" data-leg="diag" data-val="-D">-D</button><button type="button" class="lc-btn" data-leg="diag" data-val="CS">CS</button><button type="button" class="lc-btn" data-leg="diag" data-val="BCS">BCS</button><button type="button" class="lc-btn" data-leg="diag" data-val="X-D">X-D</button></div>
         </div>
+        <div style="text-align:center; margin-top:10px;"><button type="button" class="btn sub" id="btn-leghelp">📖 診断の見方（五項目）を開く</button></div>
+        <div id="leghelp" class="hidden" style="text-align:left; margin-top:10px;">
+          <p class="muted" style="margin-bottom:8px;">下肢チェック診断・基本の五項目（D＝ディアフィールド）。伸展位・屈曲位での下肢の長短と、頭部の回転での変化から判定します。</p>
+          <div class="leghelp-item">
+            <h4>＋D ポジティブ・ディアフィールド<span class="target">対象：腸骨</span></h4>
+            <ul>
+              <li>伸展位：下肢は片側が短い</li>
+              <li>屈曲位：ほとんどの場合クロスオーバー（長短が入れ替わる）</li>
+              <li>頭部の回転：下肢に変化がない場合、CSはない</li>
+              <li>（注）屈曲位で下肢が水平なら、−Dの引き金点をチェックすべきである</li>
+            </ul>
+          </div>
+          <div class="leghelp-item">
+            <h4>−D ネガティブ・ディアフィールド<span class="target">対象：仙骨</span></h4>
+            <ul>
+              <li>伸展位：下肢は片方が短い</li>
+              <li>屈曲位：下肢に変化がない</li>
+              <li>頭部の回転：下肢に変化がない場合、CSはない</li>
+              <li>（注）−Dの引き金点をチェックし、圧痛がない場合はS（仙骨）の回転をチェックする</li>
+              <li>引き金点の目安：PSISの内側、坐骨結節、膝の内側上部、同側のアキレス腱・恥骨</li>
+            </ul>
+          </div>
+          <div class="leghelp-item">
+            <h4>CS 頸椎症候（サービカル・シンドローム）<span class="target">対象：頸椎（上部頸椎）</span></h4>
+            <ul>
+              <li>伸展位：下肢は片側が短い</li>
+              <li>頭部の回転で下肢がそろう → 右回転でそろえば右頸椎症候、左回転でそろえば左頸椎症候</li>
+              <li>（注）頭部の回転の反対側の頸椎に硬結がみられる。異常な硬結が複数ある場合は、一番痛みのある部位から行う</li>
+            </ul>
+          </div>
+          <div class="leghelp-item">
+            <h4>BCS 両頸椎症候（バイラテラル・シンドローム）<span class="target">対象：後頭骨</span></h4>
+            <ul>
+              <li>伸展位：下肢はそろう</li>
+              <li>屈曲位：下肢はそろう</li>
+              <li>伸展位で頭部を回転させると、回転させる側の下肢が短くなる（右を向くと右が短く、左を向くと左が短く）</li>
+              <li>（注）圧痛が両側に存在する。同じ椎体上のみとは限らない</li>
+            </ul>
+          </div>
+          <div class="leghelp-item">
+            <h4>X-D エックス・ディアフィールド（CSか−Dか両方の問題）<span class="target">対象：頸椎（上部頸椎）・仙骨</span></h4>
+            <ul>
+              <li>伸展位：下肢はそろう</li>
+              <li>屈曲位：下肢は片側が短い</li>
+              <li>屈曲位で頭部を回転させるとそろう → 右回転でそろえば右頸椎症候、左回転でそろえば左頸椎症候</li>
+              <li>（注）CSが存在しないなら、−Dの引き金点をチェックする</li>
+            </ul>
+          </div>
+        </div>
         <p class="mark-list" id="mark-list"></p>
         <div style="text-align:center;"><button class="btn" id="btn-save-marks">保存</button></div>
       </div>
@@ -230,11 +385,17 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
 import { getFirestore, doc, setDoc, getDocs, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-functions.js';
 
 const firebaseConfig = {apiKey:'AIzaSyCC4vKry9DQnQxwPWOMEy-xbiAzFJ3n6ic',authDomain:'wakaba-posture.firebaseapp.com',projectId:'wakaba-posture',storageBucket:'wakaba-posture.firebasestorage.app',messagingSenderId:'992802796991',appId:'1:992802796991:web:461ab115f39be2795b5d0a',measurementId:'G-1C96FJQPF6'};
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const functions = getFunctions(app, 'asia-northeast1');
+const fnCheck = httpsCallable(functions, 'checkSubscriptionEntitlement');
+const fnCheckout = httpsCallable(functions, 'createCheckoutSession');
+const fnPortal = httpsCallable(functions, 'createBillingPortalSession');
+const fnTrial = httpsCallable(functions, 'startCardlessTrial');
 
 const $ = id => document.getElementById(id);
 const today = () => new Date().toISOString().slice(0,10);
@@ -273,16 +434,67 @@ onAuthStateChanged(auth, async user=>{
     $("who").textContent = user.email || "";
     $("btn-menu").classList.remove("hidden");
     $("view-login").classList.add("hidden");
-    await loadPatients();
-    show("list");
+    await enterApp();
   }else{
     uid = null; patients = []; currentId = null;
     $("who").textContent = "";
     $("btn-home").classList.add("hidden");
     $("btn-menu").classList.add("hidden"); $("kmenu-overlay").classList.remove("on");
     $("view-list").classList.add("hidden"); $("view-detail").classList.add("hidden");
+    $("view-guide").classList.add("hidden");
     $("view-login").classList.remove("hidden");
   }
+});
+
+/* ---------- 契約チェック・ご案内 ---------- */
+async function checkKarte(){
+  try{
+    const res = await fnCheck({});
+    return !!(res.data && res.data.products && res.data.products.karte);
+  }catch(e){ return false; }
+}
+async function enterApp(){
+  const params = new URLSearchParams(location.search);
+  let ok = await checkKarte();
+  if(!ok && params.get("stripe")==="success"){
+    toast("お申し込みありがとうございます。契約を確認しています…");
+    for(let i=0; i<3 && !ok; i++){ await new Promise(r=>setTimeout(r,2500)); ok = await checkKarte(); }
+  }
+  if(params.get("stripe")==="cancel") toast("お申し込みをキャンセルしました");
+  if(ok){ await loadPatients(); show("list"); }
+  else{ show("guide"); }
+}
+async function openPortal(){
+  try{ const res = await fnPortal({}); location.href = res.data.url; }
+  catch(e){ toast("契約管理を開けませんでした（有料契約が確認できません）"); }
+}
+$("menu-billing").addEventListener("click", ()=>{ closeKmenu(); openPortal(); });
+$("btn-guide-portal").addEventListener("click", openPortal);
+$("btn-guide-logout").addEventListener("click", ()=> signOut(auth));
+$("btn-guide-trial").addEventListener("click", ()=>{ $("trial-card").classList.remove("hidden"); $("trial-card").scrollIntoView({behavior:"smooth"}); });
+async function buyPlan(plan){
+  $("guide-err").textContent = "";
+  try{ const res = await fnCheckout({plan}); location.href = res.data.url; }
+  catch(e){ $("guide-err").textContent = (e && e.message) ? e.message : "お申し込みを開始できませんでした。"; }
+}
+$("btn-guide-buy-karte").addEventListener("click", ()=> buyPlan("karte"));
+$("btn-guide-buy-bundle").addEventListener("click", ()=> buyPlan("bundle"));
+$("btn-trial-start").addEventListener("click", async ()=>{
+  $("trial-err").textContent = "";
+  const name = $("t-name").value.trim(), clinicName = $("t-clinic").value.trim(),
+    phone = $("t-phone").value.trim(), postalCode = $("t-postal").value.trim(),
+    address = $("t-address").value.trim(), building = $("t-building").value.trim();
+  if(!name || !clinicName || !/^0[0-9-]{9,14}$/.test(phone) || !/^\d{3}-?\d{4}$/.test(postalCode) || !address){
+    $("trial-err").textContent = "入力内容を確認してください（電話番号・郵便番号の形式も含みます）。"; return;
+  }
+  if(!$("t-agree").checked){ $("trial-err").textContent = "利用規約・プライバシーポリシーへの同意が必要です。"; return; }
+  try{
+    await fnTrial({product:"karte", name, clinicName, phone, postalCode, address, building, agreed:true});
+    toast("無料体験を開始しました");
+    const ok = await checkKarte();
+    if(ok){ await loadPatients(); show("list"); }
+    else{ $("trial-err").textContent = "体験を開始しましたが、確認に時間がかかっています。画面を再読み込みしてください。"; }
+  }catch(e){ $("trial-err").textContent = (e && e.message) ? e.message : "体験を開始できませんでした。"; }
 });
 
 /* ---------- データ読み書き ---------- */
@@ -354,6 +566,7 @@ async function saveChart(){
 function show(view){
   $("view-list").classList.toggle("hidden", view!=="list");
   $("view-detail").classList.toggle("hidden", view!=="detail");
+  $("view-guide").classList.toggle("hidden", view!=="guide");
   $("btn-home").classList.toggle("hidden", view!=="detail");
 }
 function switchTab(tab){
@@ -438,6 +651,11 @@ $("btn-add-injury").addEventListener("click", async ()=>{
   await saveChart(); renderInjuries();
 });
 $("btn-save-marks").addEventListener("click", saveBasic);
+$("btn-leghelp").addEventListener("click", ()=>{
+  const p = $("leghelp");
+  const open = p.classList.toggle("hidden") === false;
+  $("btn-leghelp").textContent = open ? "📖 診断の見方（五項目）を閉じる" : "📖 診断の見方（五項目）を開く";
+});
 $("btn-delete-patient").addEventListener("click", async ()=>{
   const p = cur(); if(!p) return;
   if(!confirm("「" + (p.name||"") + "」さんを削除しますか？\nカルテの一覧から消えます。この操作は元に戻せません。")) return;
