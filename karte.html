@@ -105,7 +105,7 @@
 </head>
 <body>
 <header>
-  <h1>わかば施術録・記録システム</h1><span class="ver">V19</span>
+  <h1>わかば施術録・記録システム</h1><span class="ver">V20</span>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
   <button class="btn sub hidden" id="btn-home">患者一覧</button>
@@ -134,6 +134,8 @@
       <p class="muted hidden" id="signup-note" style="margin-bottom:12px;">アカウント作成は無料です。作成すると確認メールが届きます。メール内のリンクで認証を完了してからログインすると、無料体験の登録やお申し込みができるようになります。</p>
       <button class="btn" id="btn-login" style="width:100%;">ログイン</button>
       <button class="btn sub" id="btn-mode-toggle" style="width:100%; margin-top:8px;">アカウントをお持ちでない方はこちら（新規登録）</button>
+      <button class="btn sub" id="btn-google" style="width:100%; margin-top:8px;">Googleでログイン（登録もできます）</button>
+      <p id="reset-wrap" style="text-align:center; margin-top:10px;"><a href="#" id="link-reset" style="color:#0F766E; font-size:13px;">パスワードをお忘れですか</a></p>
       <p class="err" id="login-err"></p>
       <p id="login-msg" style="color:#0F766E; font-size:13px; margin-top:8px;"></p>
     </div>
@@ -387,7 +389,7 @@ Google/Firebase・Google Cloud（ログイン認証、登録情報・患者情�
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
 import { getFirestore, doc, setDoc, getDocs, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-functions.js';
 
@@ -425,11 +427,42 @@ function setAuthMode(signup){
   $("btn-mode-toggle").textContent = signup ? "ログインはこちら" : "アカウントをお持ちでない方はこちら（新規登録）";
   $("field-pass2").classList.toggle("hidden", !signup);
   $("signup-note").classList.toggle("hidden", !signup);
+  $("reset-wrap").classList.toggle("hidden", signup);
   $("login-pass").setAttribute("autocomplete", signup ? "new-password" : "current-password");
   $("login-err").textContent = "";
   $("login-msg").textContent = "";
 }
 $("btn-mode-toggle").addEventListener("click", ()=> setAuthMode(!signupMode));
+$("btn-google").addEventListener("click", async ()=>{
+  $("login-err").textContent = "";
+  $("login-msg").textContent = "";
+  try{
+    await setPersistence(auth, browserLocalPersistence);
+    await signInWithPopup(auth, new GoogleAuthProvider());
+  }catch(e){
+    const code = String((e && e.code) || "");
+    if(code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request"){ /* 閉じただけなので何も表示しない */ }
+    else if(code === "auth/account-exists-with-different-credential") $("login-err").textContent = "このメールアドレスは、別の方法（メールアドレスとパスワード）で登録されています。そちらでログインしてください。";
+    else if(code === "auth/network-request-failed") $("login-err").textContent = "通信に失敗しました。電波の良い場所でもう一度お試しください。";
+    else $("login-err").textContent = "Googleログインに失敗しました。ブラウザの設定でポップアップがブロックされていないか確認してください。";
+  }
+});
+$("link-reset").addEventListener("click", async (ev)=>{
+  ev.preventDefault();
+  $("login-err").textContent = "";
+  $("login-msg").textContent = "";
+  const email = $("login-email").value.trim();
+  if(!email){ $("login-err").textContent = "先にメールアドレスを入力してから、もう一度押してください。"; return; }
+  try{
+    await sendPasswordResetEmail(auth, email);
+    $("login-msg").textContent = "パスワード再設定メールを送信しました。メール内のリンクから新しいパスワードを設定してください。";
+  }catch(e){
+    const code = String((e && e.code) || "");
+    if(code === "auth/invalid-email") $("login-err").textContent = "メールアドレスの形式が正しくありません。";
+    else if(code === "auth/network-request-failed") $("login-err").textContent = "通信に失敗しました。電波の良い場所でもう一度お試しください。";
+    else $("login-err").textContent = "再設定メールを送信できませんでした。メールアドレスを確認してください。";
+  }
+});
 $("btn-login").addEventListener("click", async ()=>{
   $("login-err").textContent = "";
   $("login-msg").textContent = "";
