@@ -105,7 +105,7 @@
 </head>
 <body>
 <header>
-  <h1>わかば施術録・記録システム</h1><span class="ver">V18</span>
+  <h1>わかば施術録・記録システム</h1><span class="ver">V19</span>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
   <button class="btn sub hidden" id="btn-home">患者一覧</button>
@@ -126,12 +126,16 @@
   <!-- ログイン -->
   <section id="view-login" class="login-wrap">
     <div class="card">
-      <h2>ログイン</h2>
-      <p class="muted" style="margin-bottom:12px;">姿勢分析アプリと同じアカウントでログインしてください。</p>
+      <h2 id="login-title">ログイン</h2>
+      <p class="muted" style="margin-bottom:12px;">わかば共通アカウントでログインしてください。姿勢分析アプリをお使いの方は、同じアカウントでログインできます。</p>
       <div class="field"><label>メールアドレス</label><input id="login-email" type="email" autocomplete="username"></div>
       <div class="field"><label>パスワード</label><input id="login-pass" type="password" autocomplete="current-password"></div>
+      <div class="field hidden" id="field-pass2"><label>パスワード（確認）</label><input id="login-pass2" type="password" autocomplete="new-password"></div>
+      <p class="muted hidden" id="signup-note" style="margin-bottom:12px;">アカウント作成は無料です。作成すると確認メールが届きます。メール内のリンクで認証を完了してからログインすると、無料体験の登録やお申し込みができるようになります。</p>
       <button class="btn" id="btn-login" style="width:100%;">ログイン</button>
+      <button class="btn sub" id="btn-mode-toggle" style="width:100%; margin-top:8px;">アカウントをお持ちでない方はこちら（新規登録）</button>
       <p class="err" id="login-err"></p>
+      <p id="login-msg" style="color:#0F766E; font-size:13px; margin-top:8px;"></p>
     </div>
   </section>
 
@@ -383,7 +387,7 @@ Google/Firebase・Google Cloud（ログイン認証、登録情報・患者情�
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
 import { getFirestore, doc, setDoc, getDocs, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-functions.js';
 
@@ -412,14 +416,56 @@ function cur(){ return patients.find(x=>x.id===currentId); }
 function blankChart(){ return { tel:"", addr:"", note:"", reviewAsked:false, cause:"", injuries:[], marks:[], visits:[], legcheck:{ right:"", left:"", diag:"" } }; }
 
 /* ---------- 認証 ---------- */
+let signupMode = false;
+let suppressEnter = false;   // 新規登録直後（認証メール送信→ログアウト）の間、入室処理を止める
+function setAuthMode(signup){
+  signupMode = signup;
+  $("login-title").textContent = signup ? "新規登録" : "ログイン";
+  $("btn-login").textContent = signup ? "アカウントを作成する" : "ログイン";
+  $("btn-mode-toggle").textContent = signup ? "ログインはこちら" : "アカウントをお持ちでない方はこちら（新規登録）";
+  $("field-pass2").classList.toggle("hidden", !signup);
+  $("signup-note").classList.toggle("hidden", !signup);
+  $("login-pass").setAttribute("autocomplete", signup ? "new-password" : "current-password");
+  $("login-err").textContent = "";
+  $("login-msg").textContent = "";
+}
+$("btn-mode-toggle").addEventListener("click", ()=> setAuthMode(!signupMode));
 $("btn-login").addEventListener("click", async ()=>{
   $("login-err").textContent = "";
+  $("login-msg").textContent = "";
+  const email = $("login-email").value.trim();
+  const pass = $("login-pass").value;
+  if(!signupMode){
+    try{
+      await setPersistence(auth, browserLocalPersistence);
+      await signInWithEmailAndPassword(auth, email, pass);
+    }catch(e){ $("login-err").textContent = "ログインできませんでした。メールアドレスとパスワードを確認してください。"; }
+    return;
+  }
+  if(pass.length < 6){ $("login-err").textContent = "パスワードは6文字以上で入力してください。"; return; }
+  if(pass !== $("login-pass2").value){ $("login-err").textContent = "パスワード（確認）が一致しません。"; return; }
+  suppressEnter = true;
   try{
     await setPersistence(auth, browserLocalPersistence);
-    await signInWithEmailAndPassword(auth, $("login-email").value.trim(), $("login-pass").value);
-  }catch(e){ $("login-err").textContent = "ログインできませんでした。メールアドレスとパスワードを確認してください。"; }
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    await sendEmailVerification(cred.user);
+    await signOut(auth);
+    suppressEnter = false;
+    setAuthMode(false);
+    $("login-msg").textContent = "確認メールを送信しました。メール内のリンクで認証を完了してから、ログインしてください。届かない場合は迷惑メールフォルダもご確認ください。";
+  }catch(e){
+    suppressEnter = false;
+    const code = String((e && e.code) || "");
+    if(code === "auth/email-already-in-use") $("login-err").textContent = "このメールアドレスはすでに登録されています。ログイン画面からログインしてください。";
+    else if(code === "auth/invalid-email") $("login-err").textContent = "メールアドレスの形式が正しくありません。";
+    else if(code === "auth/weak-password") $("login-err").textContent = "パスワードが弱すぎます。6文字以上で入力してください。";
+    else if(code === "auth/too-many-requests") $("login-err").textContent = "短時間に試行が集中しました。しばらく待ってから再度お試しください。";
+    else if(code === "auth/network-request-failed") $("login-err").textContent = "通信に失敗しました。電波の良い場所でもう一度お試しください。";
+    else $("login-err").textContent = "登録できませんでした。入力内容を確認してください。";
+  }
 });
 $("login-pass").addEventListener("keydown", e=>{ if(e.key==="Enter") $("btn-login").click(); });
+$("login-pass2").addEventListener("keydown", e=>{ if(e.key==="Enter") $("btn-login").click(); });
 const closeKmenu = ()=> $("kmenu-overlay").classList.remove("on");
 $("btn-menu").addEventListener("click", ()=> $("kmenu-overlay").classList.add("on"));
 $("kmenu-close").addEventListener("click", closeKmenu);
@@ -430,6 +476,7 @@ $("menu-logout").addEventListener("click", ()=>{ closeKmenu(); signOut(auth); })
 
 onAuthStateChanged(auth, async user=>{
   if(user){
+    if(suppressEnter) return;   // 新規登録の途中（認証メール送信後のログアウト待ち）は入室しない
     uid = user.uid;
     $("who").textContent = user.email || "";
     $("btn-menu").classList.remove("hidden");
